@@ -1,0 +1,39 @@
+# Maven dan Java
+target/
+bin/
+*.class
+
+# Pengaturan lokal Eclipse
+.metadata/
+.project
+.classpath
+.settings/
+.recommenders/
+*.launch
+
+# File macOS
+.DS_Store
+._*
+
+# Log dan laporan crash Java
+*.log
+logs/
+hs_err_pid*
+replay_pid*
+
+# Environment dan profil lokal
+.env
+.env.*
+!.env.example
+!.env.sample
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# Kunci privat dan keystore lokal
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>PawCare Petshop — Cek Koneksi</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 24px;
+            background: #f7faf9;
+            color: #163431;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 760px;
+            margin: 40px auto;
+            padding: 32px;
+            background: white;
+            border: 1px solid #dce7e3;
+            border-radius: 16px;
+        }
+
+        .brand {
+            color: #0f766e;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            font-size: 28px;
+            line-height: 1.3;
+        }
+
+        pre {
+            padding: 20px;
+            background: #eef7f4;
+            border-radius: 12px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 10px 18px;
+            background: #0f766e;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        a:focus-visible {
+            outline: 3px solid #f59e0b;
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                margin: 16px auto;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<main>
+    <p class="brand">PAWCARE PETSHOP</p>
+
+    <h1>Pemeriksaan koneksi frontend dan backend</h1>
+
+    <p th:text="${message}">
+        Memeriksa koneksi.
+    </p>
+
+    <section th:if="${backendResponse != null}">
+        <h2>Respons backend</h2>
+
+        <pre th:text="${backendResponse}"></pre>
+    </section>
+
+    <a th:href="@{/cek-backend}">Periksa lagi</a>
+</main>
+
+</body>
+</html>

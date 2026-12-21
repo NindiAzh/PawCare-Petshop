@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${editMode ? 'Edit pesanan | PawCare Admin' : 'Transaksi toko | PawCare Admin'}">Pesanan | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/orders.css}">
+    <script th:src="@{/js/orders.js}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/payments.css}">
+    <script th:src="@{/js/payments.js}" defer></script>
+<script th:src="@{/js/pos.js}" defer></script>
+</head>
+<body class="order-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<header th:replace="~{fragments/admin :: header('orders', 'location')}"></header>
+<main id="main" class="page" tabindex="-1">
+    <nav class="order-breadcrumb" aria-label="Lokasi halaman"><a th:href="@{/admin/orders}">Pesanan</a><span aria-hidden="true">/</span><span aria-current="page" th:text="${editMode ? 'Edit' : 'Tambah'}"></span></nav>
+    <div class="order-heading"><div><h1 th:text="${editMode ? 'Edit pesanan' : 'Transaksi toko'}"></h1><p>Catat pembelian pelanggan yang datang langsung ke toko.</p></div>
+        <a class="button button-secondary" th:href="@{/admin/orders}">Kembali ke daftar</a></div>
+    <section class="order-alert" role="alert" th:if="${errorMessage != null}"><h2>Pesanan belum dapat diproses</h2><p th:text="${errorMessage}"></p></section>
+    <section class="order-alert" role="alert" th:if="${saveUncertain}"><h2>Periksa hasil penyimpanan</h2><p>Periksa daftar pesanan. Untuk transaksi toko, ulangi dengan formulir yang sama bila hasil belum ditemukan; nomor permintaan yang sama tidak membuat transaksi kedua.</p>
+        <a th:href="@{/admin/orders}">Periksa daftar pesanan</a></section>
+    <form class="order-panel" th:object="${orderForm}" method="post" novalidate
+          th:action="${editMode} ? @{/admin/orders/edit/{id}(id=${orderId})} : @{/admin/orders/add}">
+        <section class="order-alert" role="alert" th:if="${!#maps.isEmpty(fieldErrors) or #fields.hasGlobalErrors()}">
+            <h2>Periksa kembali formulir</h2><ul><li th:each="error : ${fieldErrors}" th:text="${error.value}"></li>
+                <li th:each="message : ${#fields.globalErrors()}" th:text="${message}"></li></ul>
+        </section>
+        <section class="order-alert" role="alert" th:if="${!optionsAvailable}"><h2>Data pilihan belum tersedia</h2><p>Periksa data pelanggan dan produk lalu muat ulang halaman sebelum menyimpan.</p></section>
+        <input type="hidden" name="posToken" th:if="${!editMode}" th:value="${posToken}">
+        <h2>Informasi pesanan</h2>
+        <div th:if="${!editMode}" class="pos-note">Pembayaran tunai dicatat setelah uang diterima dan produk diserahkan. Untuk QRIS, simpan transaksi lalu bayar pada halaman berikutnya. Pilihan draf dipakai jika pesanan masih perlu disunting.</div>
+        <div class="order-fields">
+            <div class="order-field">
+                <label for="customerId">Pelanggan *</label>
+                <input id="customerId" type="text" inputmode="numeric" list="order-customers" th:field="*{customerId}" required autocomplete="off"
+                       th:attr="aria-invalid=${fieldErrors.containsKey('customerId')}" placeholder="Pilih pelanggan dari daftar">
+                <datalist id="order-customers"><option th:each="customer : ${customers}" th:value="${customer.id}"
+                    th:label="|${customer.name} — ${customer.phone} — ID ${customer.id}|"></option></datalist>
+                <p class="order-help">Pilih nama yang sesuai; pilihan tersimpan sebagai ID pelanggan.</p>
+                <p class="order-field-error" th:if="${fieldErrors.containsKey('customerId')}" th:text="${fieldErrors['customerId']}"></p>
+            </div>
+            <div class="order-field">
+                <label for="fulfillmentType">Penerimaan pesanan *</label>
+                <select id="fulfillmentType" th:field="*{fulfillmentType}" required th:attr="aria-invalid=${fieldErrors.containsKey('fulfillmentType')}">
+                    <option value="PICKUP">Ambil di toko (pickup)</option><option value="DELIVERY">Antar ke alamat</option>
+                </select>
+                <p class="order-field-error" th:if="${fieldErrors.containsKey('fulfillmentType')}" th:text="${fieldErrors['fulfillmentType']}"></p>
+            </div>
+            <div class="order-field order-field-wide" data-delivery-address>
+                <label for="deliveryAddress">Alamat pengantaran *</label>
+                <textarea id="deliveryAddress" th:field="*{deliveryAddress}" rows="3" maxlength="500"
+                          th:required="${orderForm.fulfillmentType == 'DELIVERY'}" th:attr="aria-invalid=${fieldErrors.containsKey('deliveryAddress')}"></textarea>
+                <p class="order-help">Alamat lengkap wajib untuk pengantaran.</p>
+                <p class="order-field-error" th:if="${fieldErrors.containsKey('deliveryAddress')}" th:text="${fieldErrors['deliveryAddress']}"></p>
+            </div>
+        </div>
+        <div class="order-fields" th:if="${!editMode}">
+            <div class="order-field"><label for="paymentMethod">Pembayaran *</label>
+                <select id="paymentMethod" th:field="*{paymentMethod}"><option value="CASH">Tunai — uang sudah diterima</option><option value="QRIS_MOCK">QRIS</option><option value="DRAFT">Simpan draf pesanan</option></select>
+            </div>
+            <div class="order-field" data-cash-field><label for="cashReceived">Uang diterima (Rp)</label>
+                <input id="cashReceived" type="number" min="0" step="0.01" th:field="*{cashReceived}" placeholder="Contoh: 100000">
+                <p class="order-help">Isi untuk pembayaran tunai. Kembalian dihitung saat disimpan.</p>
+            </div>
+        </div>
+        <h2 class="order-section-heading">Rincian produk</h2>
+        <p class="order-help">Pilih minimal satu produk. Isi satu baris untuk setiap produk dan gabungkan jumlah produk yang sama. Maksimal 10 produk berbeda.</p>
+        <datalist id="order-products"><option th:each="product : ${products}" th:value="${product.id}"
+            th:label="|${product.name} — Rp ${#numbers.formatDecimal(product.price, 1, 'POINT', 2, 'COMMA')} — Stok ${product.stock}|" th:attr="data-price=${product.price}"></option></datalist>
+        <div class="order-table-wrap" tabindex="0" role="region" aria-label="Formulir rincian produk">
+            <table class="order-item-table"><thead><tr><th scope="col">Produk</th><th scope="col">Jumlah</th><th scope="col">Baris</th></tr></thead>
+                <tbody><tr th:each="item, row : *{items}" data-order-item-row
+                           th:attr="data-has-errors=${#fields.hasErrors('items[' + row.index + '].productId') or #fields.hasErrors('items[' + row.index + '].quantity')}">
+                    <td><label class="order-help" th:for="|itemProduct${row.index}|" th:text="|Produk ${row.count}|"></label>
+                        <input th:id="|itemProduct${row.index}|" type="text" inputmode="numeric" list="order-products" autocomplete="off"
+                               th:field="*{items[__${row.index}__].productId}" placeholder="Pilih produk dari daftar" data-item-product>
+                        <p class="order-field-error" th:if="${#fields.hasErrors('items[' + row.index + '].productId')}" th:errors="*{items[__${row.index}__].productId}"></p></td>
+                    <td><label class="order-help" th:for="|itemQuantity${row.index}|" th:text="|Jumlah ${row.count}|"></label>
+                        <input th:id="|itemQuantity${row.index}|" type="number" min="1" step="1" th:field="*{items[__${row.index}__].quantity}" data-item-quantity>
+                        <p class="order-field-error" th:if="${#fields.hasErrors('items[' + row.index + '].quantity')}" th:errors="*{items[__${row.index}__].quantity}"></p></td>
+                    <td><button class="order-text-button order-danger" type="button" hidden data-remove-order-item th:attr="aria-label=|Kosongkan produk ${row.count}|">Hapus</button></td>
+                </tr></tbody>
+            </table>
+        </div>
+        <button class="button button-secondary" type="button" hidden data-add-order-item>Tambah produk</button>
+        <p class="order-help">Harga, subtotal, biaya antar, dan total ditentukan kembali saat disimpan. Produk yang tetap pada pesanan lama mempertahankan harga pesanan sebelumnya.</p>
+        <div class="order-field order-field-wide order-notes-field">
+            <label for="notes">Catatan (opsional)</label><textarea id="notes" th:field="*{notes}" rows="3" maxlength="1000"></textarea>
+            <p class="order-field-error" th:if="${fieldErrors.containsKey('notes')}" th:text="${fieldErrors['notes']}"></p>
+        </div>
+        <section class="pos-note" th:if="${!editMode}" aria-live="polite"><strong>Perkiraan total: </strong><span data-pos-total>Rp 0</span><p class="order-help">Total akhir diperiksa kembali dari harga dan stok saat transaksi disimpan.</p></section>
+        <div class="order-actions"><button class="button button-primary" type="submit" data-save-order
+              th:disabled="${!optionsAvailable or (saveUncertain and (editMode or orderForm.paymentMethod == 'DRAFT'))}" th:text="${editMode ? 'Simpan perubahan' : 'Simpan transaksi'}"></button>
+            <a class="button button-secondary" th:href="@{/admin/orders}">Batal</a></div>
+    </form>
+</main>
+</body>
+</html>

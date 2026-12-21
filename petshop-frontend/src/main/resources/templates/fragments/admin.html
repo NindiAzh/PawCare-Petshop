@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header(navKey, currentMark)" class="topbar unified-admin-header">
+    <div class="unified-admin-inner">
+        <a class="brand" th:href="@{/admin}" aria-label="PawCare, dashboard admin">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+        <nav class="unified-admin-nav" aria-label="Navigasi admin">
+            <ul>
+                <li><a th:href="@{/admin}" th:attr="aria-current=${navKey == 'dashboard' ? currentMark : null}">Dashboard</a></li>
+                <li><a th:href="@{/admin/products}" th:attr="aria-current=${navKey == 'products' ? currentMark : null}">Produk</a></li>
+                <li><a th:href="@{/admin/customers}" th:attr="aria-current=${navKey == 'customers' ? currentMark : null}">Pelanggan</a></li>
+                <li><a th:href="@{/admin/grooming-services}" th:attr="aria-current=${navKey == 'grooming' ? currentMark : null}">Layanan Grooming</a></li>
+                <li><a th:href="@{/admin/bookings}" th:attr="aria-current=${navKey == 'bookings' ? currentMark : null}">Booking Grooming</a></li>
+                <li><a th:href="@{/admin/orders}" th:attr="aria-current=${navKey == 'orders' ? currentMark : null}">Pesanan</a></li>
+                <li><a th:href="@{/admin/payments}" th:attr="aria-current=${navKey == 'payments' ? currentMark : null}">Pembayaran</a></li>
+                <li><a th:href="@{/admin/grooming-schedule}" th:attr="aria-current=${navKey == 'schedule' ? currentMark : null}">Jadwal</a></li>
+            </ul>
+        </nav>
+        <div class="unified-admin-actions">
+            <a class="button button-secondary" th:href="@{/}">Lihat situs <span aria-hidden="true">↗</span></a>
+            <form class="unified-logout-form" th:action="@{/admin/logout}" method="post">
+                <button class="button button-secondary" type="submit">Keluar</button>
+            </form>
+        </div>
+    </div>
+</header>
+</body>
+</html>

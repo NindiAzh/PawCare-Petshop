@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pelanggan | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+		<link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        .customers-page .topbar-inner { flex-wrap: wrap; }
+        .customers-page .admin-nav { margin-left: auto; }
+        .customers-page .admin-nav ul {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .customers-page .admin-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 650;
+            text-decoration: none;
+        }
+        .customers-page .admin-nav a:hover { background: #edf7f3; }
+        .customers-page .admin-nav a[aria-current="page"] {
+            color: var(--primary-dark);
+            background: #e7f5ee;
+        }
+        .customers-page .page-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .customers-page .notice-success {
+            margin-bottom: 24px;
+            color: #166534;
+            background: #e7f5ee;
+            border-color: #b8dec6;
+        }
+        .customers-page .notice-success p { margin: 0; }
+        .customers-page .panel-header { flex-wrap: wrap; }
+        .customers-page .count-label { white-space: nowrap; }
+        .customers-page .search-field { min-width: 0; }
+        .customers-page .table-container { overflow-x: auto; }
+        .customers-page table { min-width: 960px; }
+        .customers-page tbody th {
+            padding: 18px 24px;
+            border-top: 1px solid #edf2ef;
+            color: var(--text);
+            background: transparent;
+            font-size: 14px;
+            font-weight: 650;
+        }
+        .customers-page .customer-name { min-width: 210px; max-width: 330px; }
+        .customers-page .customer-phone {
+            min-width: 170px;
+            max-width: 240px;
+            font-variant-numeric: tabular-nums;
+        }
+        .customers-page .customer-email { min-width: 240px; max-width: 360px; }
+        .customers-page .customer-name,
+        .customers-page .customer-phone,
+        .customers-page .customer-email,
+        .customers-page .notice p { overflow-wrap: anywhere; }
+        .customers-page .customer-status { width: 1%; white-space: nowrap; }
+        .customers-page .customer-actions {
+            width: 1%;
+            min-width: 192px;
+            white-space: nowrap;
+        }
+        .customers-page .customer-action-links {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .customers-page .customer-actions .button {
+            flex-shrink: 0;
+            min-width: 64px;
+            min-height: 44px;
+            padding: 8px 12px;
+        }
+        .customers-page .button-danger-outline {
+            color: #b42318;
+            background: white;
+            border-color: #f0c5bf;
+        }
+        .customers-page .button-danger-outline:hover {
+            background: #fff5f3;
+            border-color: #d9938b;
+        }
+        @media (max-width: 640px) {
+            .customers-page .admin-nav { order: 3; width: 100%; margin-left: 0; }
+            .customers-page .admin-nav li { flex: 1; }
+            .customers-page .page-actions,
+            .customers-page .page-actions .button { width: 100%; }
+            .customers-page .table-container { max-width: 100%; }
+        }
+    </style>
+</head>
+<body class="customers-page">
+<a class="skip-link" th:href="@{#main}">Lewati ke konten</a>
+
+<header class="topbar" th:replace="~{fragments/admin :: header('customers', 'page')}">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin/products}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+		<nav class="admin-nav" aria-label="Navigasi admin">
+		    <ul>
+		        <li>
+		            <a th:href="@{/admin/products}">Produk</a>
+		        </li>
+		        <li>
+		            <a th:href="@{/admin/customers}" aria-current="page">Pelanggan</a>
+		        </li>
+		        <li>
+		            <a th:href="@{/admin/grooming-services}">Layanan Grooming</a>
+		        </li>
+		    </ul>
+		</nav>
+        <span class="admin-label">Area admin</span>
+    </div>
+</header>
+
+<main id="main" class="page" tabindex="-1"
+      th:with="hasQuery=${query != null and !#strings.isEmpty(#strings.trim(query))}">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <span>Data master</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Pelanggan</span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1>Pelanggan</h1>
+            <p>Lihat informasi kontak dan status pelanggan yang terdaftar.</p>
+        </div>
+        <div class="page-actions">
+            <a class="button button-primary"
+               th:href="@{/admin/customers/add}">Tambah pelanggan</a>
+            <a class="button button-secondary"
+               th:href="@{/admin/customers(q=${query})}">Perbarui daftar</a>
+        </div>
+    </div>
+
+    <section th:if="${successMessage != null}"
+             class="notice notice-success" role="status" aria-live="polite">
+        <p th:text="${successMessage}"></p>
+    </section>
+
+    <section th:if="${errorMessage != null}"
+             class="notice notice-error" role="alert" aria-labelledby="customer-error-title">
+        <h2 id="customer-error-title"
+            th:text="${errorTitle != null ? errorTitle : 'Daftar pelanggan belum tersedia'}">Daftar pelanggan belum tersedia</h2>
+        <p th:text="${errorMessage}"></p>
+    </section>
+
+    <section th:if="${errorMessage == null}"
+             class="panel" aria-labelledby="customer-list-title">
+        <div class="panel-header">
+            <h2 id="customer-list-title">Daftar pelanggan</h2>
+            <span class="count-label"
+                  th:text="|${totalCustomers} pelanggan|"></span>
+        </div>
+
+        <form class="search-form" th:action="@{/admin/customers}"
+              method="get" role="search" aria-label="Pencarian pelanggan">
+            <div class="search-field">
+                <label for="customer-query">Cari pelanggan</label>
+                <input id="customer-query" name="q" type="search"
+                       maxlength="100" th:value="${query}"
+                       placeholder="Nama, nomor telepon, atau email">
+            </div>
+            <button class="button button-primary" type="submit">Cari</button>
+            <a th:if="${hasQuery}" class="reset-link"
+               th:href="@{/admin/customers}">Hapus pencarian</a>
+        </form>
+
+        <p class="result-summary" th:if="${hasQuery}"
+           th:text="|${#lists.size(customers)} hasil untuk “${query}”|"></p>
+
+        <div class="table-container" th:if="${!#lists.isEmpty(customers)}"
+             tabindex="0" role="region" aria-label="Tabel pelanggan">
+            <table>
+                <caption class="visually-hidden">
+                    Daftar pelanggan PawCare beserta nomor telepon, email, status, serta aksi edit dan hapus
+                </caption>
+                <thead>
+                <tr>
+                    <th scope="col">Nama pelanggan</th>
+                    <th scope="col">Nomor telepon</th>
+                    <th scope="col">Email</th>
+                    <th scope="col" class="customer-status">Status</th>
+                    <th scope="col" class="customer-actions">Aksi</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="customer : ${customers}">
+                    <th scope="row" class="customer-name" th:text="${customer.name}"></th>
+                    <td class="customer-phone" th:text="${customer.phone}"></td>
+                    <td class="customer-email" th:text="${customer.emailLabel}"></td>
+                    <td class="customer-status">
+                        <span class="badge"
+                              th:classappend="${customer.active == true ? 'badge-active' : 'badge-inactive'}"
+                              th:text="${customer.active == true ? 'Aktif' : 'Nonaktif'}"></span>
+                    </td>
+                    <td class="customer-actions">
+                        <div class="customer-action-links">
+                            <a class="button button-secondary"
+                               th:href="@{/admin/customers/edit/{id}(id=${customer.id})}"
+                               th:attr="aria-label=|Edit pelanggan ${customer.name} (ID ${customer.id})|">Edit</a>
+                            <a class="button button-danger-outline"
+                               th:href="@{/admin/customers/delete/{id}(id=${customer.id})}"
+                               th:attr="aria-label=|Hapus pelanggan ${customer.name} (ID ${customer.id})|">Hapus</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${#lists.isEmpty(customers)}" class="empty-state">
+            <div th:if="${totalCustomers == 0}">
+                <h3>Belum ada pelanggan</h3>
+                <p>Pelanggan yang sudah terdaftar akan tampil di sini.</p>
+            </div>
+            <div th:if="${totalCustomers > 0}">
+                <h3>Pelanggan tidak ditemukan</h3>
+                <p>Coba nama, nomor telepon, atau email lain.</p>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

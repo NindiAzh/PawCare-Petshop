@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Layanan Grooming | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+		<link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        .grooming-services-page .topbar-inner { flex-wrap: wrap; }
+        .grooming-services-page .admin-nav { margin-left: auto; }
+        .grooming-services-page .admin-nav ul {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .grooming-services-page .admin-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 650;
+            text-align: center;
+            text-decoration: none;
+        }
+        .grooming-services-page .admin-nav a:hover { background: #edf7f3; }
+        .grooming-services-page .admin-nav a[aria-current="page"] {
+            color: var(--primary-dark);
+            background: #e7f5ee;
+        }
+        .grooming-services-page .page-actions {
+            display: flex;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            gap: 12px;
+        }
+        .grooming-services-page .notice-success {
+            margin-bottom: 24px;
+            color: #166534;
+            background: #e7f5ee;
+            border-color: #b8dec6;
+        }
+        .grooming-services-page .notice-success p { margin: 0; }
+        .grooming-services-page .panel-header { flex-wrap: wrap; }
+        .grooming-services-page .count-label { white-space: nowrap; }
+        .grooming-services-page .search-field { min-width: 0; }
+        .grooming-services-page .reset-link {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+        }
+        .grooming-services-page .table-container { overflow-x: auto; }
+        .grooming-services-page table { min-width: 1100px; }
+        .grooming-services-page tbody th {
+            padding: 18px 24px;
+            border-top: 1px solid #edf2ef;
+            color: var(--text);
+            background: transparent;
+            font-size: 14px;
+            font-weight: 650;
+        }
+        .grooming-services-page tbody th,
+        .grooming-services-page td { vertical-align: top; }
+        .grooming-services-page .service-cell { min-width: 230px; max-width: 330px; }
+        .grooming-services-page .service-name { display: block; }
+        .grooming-services-page .service-code {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 400;
+        }
+        .grooming-services-page .service-pet-type { min-width: 145px; }
+        .grooming-services-page .service-description {
+            min-width: 260px;
+            max-width: 420px;
+            white-space: pre-line;
+        }
+        .grooming-services-page .service-cell,
+        .grooming-services-page .service-pet-type,
+        .grooming-services-page .service-description,
+        .grooming-services-page .notice p { overflow-wrap: anywhere; }
+        .grooming-services-page .service-status { width: 1%; white-space: nowrap; }
+        .grooming-services-page .service-actions { width: 1%; min-width: 192px; white-space: nowrap; }
+        .grooming-services-page .service-action-links {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .grooming-services-page .service-actions .button {
+            flex-shrink: 0;
+            min-width: 64px;
+            min-height: 44px;
+            padding: 8px 12px;
+        }
+        .grooming-services-page .button-danger-outline {
+            color: #b42318;
+            background: white;
+            border-color: #f0c5bf;
+        }
+        .grooming-services-page .button-danger-outline:hover {
+            background: #fff5f3;
+            border-color: #d9938b;
+        }
+        @media (max-width: 640px) {
+            .grooming-services-page .admin-nav { order: 3; width: 100%; margin-left: 0; }
+            .grooming-services-page .admin-nav li { flex: 1 1 auto; }
+            .grooming-services-page .page-actions,
+            .grooming-services-page .page-actions .button { width: 100%; }
+            .grooming-services-page .table-container { max-width: 100%; }
+        }
+    </style>
+</head>
+<body class="grooming-services-page">
+<a class="skip-link" th:href="@{#main}">Lewati ke konten</a>
+
+<header class="topbar" th:replace="~{fragments/admin :: header('grooming', 'page')}">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin/products}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+        <nav class="admin-nav" aria-label="Navigasi admin">
+            <ul>
+                <li><a th:href="@{/admin/products}">Produk</a></li>
+                <li><a th:href="@{/admin/customers}">Pelanggan</a></li>
+                <li><a th:href="@{/admin/grooming-services}" aria-current="page">Layanan Grooming</a></li>
+            </ul>
+        </nav>
+        <span class="admin-label">Area admin</span>
+    </div>
+</header>
+
+<main id="main" class="page" tabindex="-1"
+      th:with="hasQuery=${query != null and !#strings.isEmpty(#strings.trim(query))}">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <span>Data master</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Layanan grooming</span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1>Layanan grooming</h1>
+            <p>Lihat layanan, harga, dan ketersediaan grooming untuk hewan peliharaan.</p>
+        </div>
+        <div class="page-actions">
+            <a class="button button-primary"
+               th:href="@{/admin/grooming-services/add}">Tambah layanan</a>
+            <a class="button button-secondary"
+               th:href="@{/admin/grooming-services(q=${query})}">Perbarui daftar</a>
+        </div>
+    </div>
+
+    <section th:if="${successMessage != null}"
+             class="notice notice-success" role="status" aria-live="polite">
+        <p th:text="${successMessage}"></p>
+    </section>
+
+    <section th:if="${errorMessage != null}"
+             class="notice notice-error" role="alert" aria-labelledby="grooming-error-title">
+        <h2 id="grooming-error-title"
+            th:text="${errorTitle != null ? errorTitle : 'Daftar layanan grooming belum tersedia'}">Daftar layanan grooming belum tersedia</h2>
+        <p th:text="${errorMessage}"></p>
+        <p th:if="${errorTitle != null}">
+            <a class="button button-secondary"
+               th:href="@{/admin/grooming-services}">Kembali ke daftar</a>
+        </p>
+    </section>
+
+    <section th:if="${errorMessage == null}"
+             class="panel" aria-labelledby="grooming-list-title">
+        <div class="panel-header">
+            <h2 id="grooming-list-title">Daftar layanan grooming</h2>
+            <span class="count-label" th:text="|${totalServices} layanan|"></span>
+        </div>
+
+        <form class="search-form" th:action="@{/admin/grooming-services}"
+              method="get" role="search" aria-label="Pencarian layanan grooming">
+            <div class="search-field">
+                <label for="grooming-query">Cari layanan grooming</label>
+                <input id="grooming-query" name="q" type="search"
+                       maxlength="100" th:value="${query}"
+                       placeholder="Kode atau nama layanan">
+            </div>
+            <button class="button button-primary" type="submit">Cari</button>
+            <a th:if="${hasQuery}" class="reset-link"
+               th:href="@{/admin/grooming-services}">Hapus pencarian</a>
+        </form>
+
+        <p class="result-summary" th:if="${hasQuery}"
+           th:text="|${#lists.size(services)} hasil untuk “${query}”|"></p>
+
+        <div class="table-container" th:if="${!#lists.isEmpty(services)}"
+             tabindex="0" role="region" aria-label="Tabel layanan grooming">
+            <table>
+                <caption class="visually-hidden">
+                    Daftar layanan grooming PawCare beserta kode, jenis hewan, harga, deskripsi, status, serta aksi edit dan hapus
+                </caption>
+                <thead>
+                <tr>
+                    <th scope="col">Layanan</th>
+                    <th scope="col">Untuk</th>
+                    <th scope="col" class="text-right">Harga</th>
+                    <th scope="col">Deskripsi</th>
+                    <th scope="col" class="service-status">Status</th>
+                    <th scope="col" class="service-actions">Aksi</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="service : ${services}">
+                    <th scope="row" class="service-cell">
+                        <span class="service-name" th:text="${service.name}"></span>
+                        <span class="service-code" th:text="${service.serviceCode}"></span>
+                    </th>
+                    <td class="service-pet-type" th:text="${service.petTypeLabel}"></td>
+                    <td class="text-right price"
+                        th:text="|Rp ${#numbers.formatDecimal(service.price, 1, 'POINT', 2, 'COMMA')}|"></td>
+                    <td class="service-description" th:text="${service.descriptionLabel}"></td>
+                    <td class="service-status">
+                        <span class="badge"
+                              th:classappend="${service.active == true ? 'badge-active' : 'badge-inactive'}"
+                              th:text="${service.active == true ? 'Aktif' : 'Nonaktif'}"></span>
+                    </td>
+                    <td class="service-actions">
+                        <div class="service-action-links">
+                            <a class="button button-secondary"
+                               th:href="@{/admin/grooming-services/edit/{id}(id=${service.id})}"
+                               th:attr="aria-label=|Edit layanan ${service.name}|">Edit</a>
+                            <a class="button button-danger-outline"
+                               th:href="@{/admin/grooming-services/delete/{id}(id=${service.id})}"
+                               th:attr="aria-label=|Hapus layanan ${service.name}|">Hapus</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${#lists.isEmpty(services)}" class="empty-state">
+            <div th:if="${totalServices == 0}">
+                <h3>Belum ada layanan grooming</h3>
+                <p>Layanan grooming yang sudah terdaftar akan tampil di sini.</p>
+            </div>
+            <div th:if="${totalServices > 0}">
+                <h3>Layanan grooming tidak ditemukan</h3>
+                <p>Coba kode atau nama layanan lain.</p>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

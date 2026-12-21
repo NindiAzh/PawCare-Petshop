@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pesanan produk | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/orders.css}">
+    <script th:src="@{/js/orders.js}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/payments.css}">
+    <script th:src="@{/js/payments.js}" defer></script>
+</head>
+<body class="order-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<header th:replace="~{fragments/admin :: header('orders', 'page')}"></header>
+<main id="main" class="page" tabindex="-1">
+    <nav class="order-breadcrumb" aria-label="Lokasi halaman"><a th:href="@{/admin}">Dashboard</a><span aria-hidden="true">/</span><span aria-current="page">Pesanan</span></nav>
+    <div class="order-heading"><div><h1>Pesanan produk</h1><p>Kelola pesanan, pembayaran, dan penyerahan produk.</p></div>
+        <a class="button button-primary" th:href="@{/admin/orders/add}">Transaksi toko</a></div>
+    <section class="order-alert order-alert-success" role="status" th:if="${successMessage != null}"><p th:text="${successMessage}"></p></section>
+    <section class="order-alert" role="alert" th:if="${errorMessage != null}"><h2 th:text="${loadFailed ? 'Data belum dapat dimuat' : 'Pesanan belum dapat diproses'}"></h2>
+        <p th:text="${errorMessage}"></p><a th:href="@{/admin/orders}">Muat ulang daftar</a></section>
+    <nav class="payment-tabs" aria-label="Filter pembayaran pesanan">
+        <a th:href="@{/admin/orders(tab='paid')}" th:attr="aria-current=${selectedTab == 'paid' ? 'page' : null}">Sudah dibayar</a>
+        <a th:href="@{/admin/orders(tab='unpaid')}" th:attr="aria-current=${selectedTab == 'unpaid' ? 'page' : null}">Belum dibayar</a>
+        <a th:href="@{/admin/orders(tab='all')}" th:attr="aria-current=${selectedTab == 'all' ? 'page' : null}">Semua riwayat</a>
+    </nav>
+    <section class="order-panel" th:if="${!loadFailed}" aria-labelledby="order-list-title">
+        <div class="order-panel-heading"><h2 id="order-list-title">Daftar pesanan</h2><p th:text="|${#lists.size(orders)} pesanan|"></p></div>
+        <div class="order-table-wrap" th:if="${!#lists.isEmpty(orders)}" tabindex="0" role="region" aria-label="Tabel pesanan produk">
+            <table><thead><tr><th scope="col">Pesanan</th><th scope="col">Pelanggan</th><th scope="col">Penerimaan</th>
+                <th scope="col" class="text-right">Total</th><th scope="col">Pembayaran</th><th scope="col">Status</th><th scope="col">Tindakan</th></tr></thead>
+                <tbody><tr th:each="order : ${orders}" data-order-row>
+                    <td><a class="order-number" th:href="@{/admin/orders/{id}(id=${order.id})}" th:text="${order.orderNumber}"></a>
+                        <span class="order-secondary" th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span><span class="order-secondary" th:text="${order.salesChannelLabel}"></span></td>
+                    <td><strong th:text="${order.customerName}"></strong><span class="order-secondary" th:text="${order.customerPhone}"></span></td>
+                    <td th:text="${order.fulfillmentLabel}"></td>
+                    <td class="text-right" th:text="|Rp ${#numbers.formatDecimal(order.totalAmount, 1, 'POINT', 2, 'COMMA')}|"></td>
+                    <td><span class="order-badge" th:classappend="${'order-payment-' + #strings.toLowerCase(order.paymentStatus)}" th:text="${order.paymentStatusLabel}"></span></td>
+                    <td><span class="order-badge" th:classappend="${'order-status-' + #strings.toLowerCase(order.status)}" th:text="${order.statusLabel}"></span></td>
+                    <td><div class="order-row-actions">
+                        <a th:href="@{/admin/orders/{id}(id=${order.id})}" th:attr="aria-label=|Detail pesanan ${order.orderNumber}|">Detail</a>
+                        <a th:if="${order.canEdit}" th:href="@{/admin/orders/edit/{id}(id=${order.id})}" th:attr="aria-label=|Edit pesanan ${order.orderNumber}|">Edit</a>
+                        <button type="button" class="order-text-button order-danger" hidden data-order-delete th:if="${order.canDelete}"
+                                th:attr="data-url=@{/admin/orders/delete/{id}(id=${order.id})},data-number=${order.orderNumber},aria-label=|Hapus pesanan ${order.orderNumber}|">Hapus</button>
+                    </div></td>
+                </tr></tbody>
+            </table>
+        </div>
+        <div class="order-empty" th:if="${#lists.isEmpty(orders)}"><h3>Belum ada pesanan</h3><p>Pesanan yang sesuai filter akan tampil di sini. Pembelian langsung di toko dicatat melalui Transaksi toko.</p>
+            <a class="button button-primary" th:href="@{/admin/orders/add}">Transaksi toko</a></div>
+    </section>
+    <p class="order-help">Pesanan lunas atau selesai dipertahankan sebagai riwayat. Perubahan dan penghapusan mengikuti status pesanan.</p>
+    <noscript><p class="order-help">Aktifkan JavaScript untuk membuka modal konfirmasi hapus.</p></noscript>
+</main>
+<dialog th:fragment="deleteModal" class="order-dialog" id="order-delete-dialog" aria-labelledby="delete-order-title" aria-describedby="delete-order-description">
+    <h2 id="delete-order-title">Hapus pesanan?</h2>
+    <p id="delete-order-description">Pesanan <strong data-delete-order-number></strong> akan dihapus dari daftar aktif. Untuk pesanan yang belum dibatalkan, stok dikembalikan sesuai rincian pesanan.</p>
+    <form th:action="@{/admin/orders}" method="post" data-order-delete-form>
+        <div class="order-actions"><button class="button button-secondary" type="button" data-close-order-dialog autofocus>Batal</button>
+            <button class="button order-button-danger" type="submit" data-confirm-order-delete disabled>Hapus pesanan</button></div>
+    </form>
+</dialog>
+</body>
+</html>

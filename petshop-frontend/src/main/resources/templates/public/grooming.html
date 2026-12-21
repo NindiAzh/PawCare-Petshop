@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Kenali pilihan layanan grooming PawCare dan harga perawatan untuk kucing serta anjing.">
+    <title>Layanan grooming | PawCare</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+    <link rel="stylesheet" th:href="@{/css/grooming.css}">
+	<link rel="stylesheet" th:href="@{/css/navigation.css}">
+</head>
+<body class="site-page grooming-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<header class="site-header" th:replace="~{fragments/public :: header('grooming', 'page')}">
+    <div class="shell header-inner">
+        <a class="brand" th:href="@{/}" aria-label="PawCare, beranda">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+        <nav class="main-nav" aria-label="Navigasi utama">
+            <ul>
+                <li><a th:href="@{/}">Beranda</a></li>
+                <li><a th:href="@{/products}">Produk</a></li>
+                <li><a th:href="@{/grooming}" aria-current="page">Grooming</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<main id="main" class="shell grooming-main" tabindex="-1">
+    <nav class="grooming-breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/}">Beranda</a><span aria-hidden="true">/</span><span aria-current="page">Grooming</span>
+    </nav>
+    <div class="grooming-heading">
+        <p class="eyebrow">Perhatian untuk si kesayangan</p>
+        <h1>Layanan grooming</h1>
+        <p>Kenali pilihan layanan dan harga perawatan untuk kucing serta anjing kesayanganmu.</p>
+    </div>
+
+    <form class="grooming-filters" th:action="@{/grooming}" method="get"
+          role="search" aria-label="Pencarian dan filter layanan grooming">
+        <div class="filter-field">
+            <label for="grooming-query">Cari layanan</label>
+            <input id="grooming-query" name="q" type="search" maxlength="100"
+                   th:value="${query}" placeholder="Nama atau kode layanan">
+        </div>
+        <div class="filter-field">
+            <label for="grooming-pet-type">Untuk hewan</label>
+            <select id="grooming-pet-type" name="petType">
+                <option value="" th:selected="${selectedPetType == ''}">Semua hewan</option>
+                <option value="CAT" th:selected="${selectedPetType == 'CAT'}">Kucing</option>
+                <option value="DOG" th:selected="${selectedPetType == 'DOG'}">Anjing</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="button button-primary" type="submit">Cari</button>
+            <a class="filter-reset" th:if="${hasFilters or invalidFilter}" th:href="@{/grooming}">Reset</a>
+        </div>
+    </form>
+
+    <section class="grooming-state grooming-error" th:if="${errorMessage != null}"
+             role="alert" aria-labelledby="grooming-error-title">
+        <h2 id="grooming-error-title"
+            th:text="${invalidFilter ? 'Periksa pilihan pencarian' : 'Layanan belum dapat ditampilkan'}"></h2>
+        <p th:text="${errorMessage}"></p>
+        <a class="button button-secondary" th:if="${invalidFilter}" th:href="@{/grooming}">Reset pencarian</a>
+        <a class="button button-secondary" th:if="${!invalidFilter}"
+           th:href="@{/grooming(q=${query},petType=${selectedPetType})}">Coba lagi</a>
+    </section>
+
+    <section class="grooming-results" th:if="${errorMessage == null}" aria-labelledby="grooming-results-title">
+        <div class="results-heading">
+            <h2 id="grooming-results-title">Pilihan layanan</h2>
+            <p th:text="|Menampilkan ${#lists.size(services)} dari ${totalActiveServices} layanan|"></p>
+        </div>
+        <p class="query-summary" th:if="${!#strings.isEmpty(query)}" th:text="|Pencarian: “${query}”|"></p>
+
+        <div class="service-grid" th:if="${!#lists.isEmpty(services)}">
+            <article class="service-card" th:each="service : ${services}"
+                     th:with="description=${service.description == null ? '' : #strings.trim(service.description)}">
+                <div class="service-pet-type">
+                    <svg class="service-symbol" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false">
+                        <g fill="currentColor">
+                            <ellipse cx="10" cy="17" rx="4" ry="5" transform="rotate(-25 10 17)"/>
+                            <ellipse cx="17" cy="11" rx="4" ry="5"/><ellipse cx="26" cy="12" rx="4" ry="5"/>
+                            <ellipse cx="32" cy="19" rx="3.5" ry="4.5" transform="rotate(25 32 19)"/>
+                            <path d="M12 27c3-3 4-8 9-8s6 5 9 8c4 5 0 9-5 7l-4-1-4 1c-5 2-9-2-5-7Z"/>
+                        </g>
+                    </svg>
+                    <span th:text="|Untuk ${service.petTypeLabel}|"></span>
+                </div>
+                <h3 class="service-name" th:text="${service.name}"></h3>
+                <p class="service-code" th:text="|Kode: ${service.serviceCode}|"></p>
+                <p class="service-description" th:if="${!#strings.isEmpty(description)}" th:text="${description}"></p>
+				<p class="service-price"
+				   th:text="|Rp ${#numbers.formatDecimal(service.price, 1, 'POINT', 2, 'COMMA')}|"></p>
+
+				<a class="button button-primary"
+				   th:if="${service.price.signum() > 0}"
+				   th:href="@{/booking/grooming(serviceId=${service.id})}">
+				    Booking layanan
+				</a>
+            </article>
+        </div>
+
+        <div class="grooming-state" th:if="${#lists.isEmpty(services)}">
+            <div th:if="${totalActiveServices == 0}">
+                <h3>Belum ada layanan grooming</h3>
+                <p>Layanan akan tampil di sini saat daftar diperbarui.</p>
+            </div>
+            <div th:if="${totalActiveServices > 0}">
+                <h3>Tidak ada layanan yang cocok</h3>
+                <p>Coba nama atau kode lain, atau ubah pilihan hewan.</p>
+                <a class="button button-secondary" th:href="@{/grooming}">Reset pencarian</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer" th:replace="~{fragments/public :: footer}">
+    <div class="shell">
+        <div class="footer-main">
+            <a class="brand" th:href="@{/}" aria-label="PawCare, beranda">
+                <span class="brand-mark" aria-hidden="true">P</span>
+                <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+            </a>
+            <nav class="footer-nav" aria-label="Tautan footer">
+                <a th:href="@{/}">Beranda</a>
+                <a th:href="@{/products}">Produk</a>
+                <a th:href="@{/grooming}">Grooming</a>
+            </nav>
+        </div>
+        <div class="footer-bottom">
+            <p>Teman berbulu, bagian dari keluarga.</p>
+            <a class="admin-link" th:href="@{/admin/products}">Area admin <span aria-hidden="true">↗</span></a>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

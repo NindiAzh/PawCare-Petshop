@@ -2,6 +2,8 @@ package com.budiluhur.petshop.frontend.model;
 
 import java.math.BigDecimal;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -93,6 +95,21 @@ public class ProductResponse {
         this.imagePath = imagePath;
     }
 
+    @JsonIgnore
+    public String getImageUrl() {
+        return safeImageUrl(imagePath);
+    }
+
+    public static String safeImageUrl(String path) {
+        if (path == null || path.contains("..")) {
+            return null;
+        }
+        return path.matches(
+                "/(?:uploads/products|images/products)/"
+                + "(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\\.(?:jpg|jpeg|png|webp|gif)")
+                ? path : null;
+    }
+
     public Boolean getActive() {
         return active;
     }
@@ -128,3 +145,4 @@ public class ProductResponse {
         };
     }
 }
+

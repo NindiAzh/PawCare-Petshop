@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Produk | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+		<link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        .products-page .page-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .products-page .notice-success {
+            margin-bottom: 24px;
+            background: #e7f5ee;
+            border-color: #b7dfc7;
+            color: #166534;
+        }
+
+        .products-page .notice-success p {
+            overflow-wrap: anywhere;
+        }
+
+        .products-page table {
+            min-width: 980px;
+        }
+
+        .products-page .actions-cell {
+            width: 1%;
+            white-space: nowrap;
+        }
+
+        .products-page .row-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .products-page .button-danger-secondary {
+            color: #b42318;
+            background: white;
+            border-color: #f0c5bf;
+        }
+
+        .products-page .button-danger-secondary:hover {
+            background: #fff5f3;
+            border-color: #b42318;
+        }
+
+        @media (max-width: 640px) {
+            .products-page .page-actions {
+                width: 100%;
+            }
+
+            .products-page .page-actions .button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<a class="skip-link" href="#main">Lewati ke konten</a>
+
+<header class="topbar" th:replace="~{fragments/admin :: header('products', 'page')}">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin/products}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+        <span class="admin-label">Area admin</span>
+    </div>
+</header>
+
+<main id="main" class="page products-page">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <span>Data master</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Produk</span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1>Produk</h1>
+            <p>Pantau harga, stok, dan ketersediaan produk.</p>
+        </div>
+
+		<div class="page-actions">
+		    <a class="button button-secondary"
+		       th:href="@{/admin/customers}">
+		        Pelanggan
+		    </a>
+
+		    <a class="button button-primary"
+		       th:href="@{/admin/products/add}">
+		        Tambah produk
+		    </a>
+
+		    <a class="button button-secondary"
+		       th:href="@{/admin/products(q=${query})}">
+		        Perbarui daftar
+		    </a>
+		</div>
+    </div>
+
+    <section th:if="${!#strings.isEmpty(successMessage)}"
+             class="notice notice-success"
+             role="status"
+             aria-live="polite">
+        <h2>Berhasil</h2>
+        <p th:text="${successMessage}"></p>
+    </section>
+
+    <section th:if="${errorMessage != null}"
+             class="notice notice-error"
+             role="alert">
+        <h2 th:text="${errorTitle != null ? errorTitle : 'Data belum tersedia'}">
+            Data belum tersedia
+        </h2>
+        <p th:text="${errorMessage}"></p>
+    </section>
+
+    <section th:if="${errorMessage == null}"
+             class="panel"
+             aria-labelledby="product-list-title">
+        <div class="panel-header">
+            <h2 id="product-list-title">Daftar produk</h2>
+            <span class="count-label"
+                  th:text="|${totalProducts} produk|"></span>
+        </div>
+
+        <form class="search-form"
+              th:action="@{/admin/products}"
+              method="get">
+            <div class="search-field">
+                <label for="product-query">Cari produk</label>
+                <input id="product-query"
+                       name="q"
+                       type="search"
+                       maxlength="100"
+                       th:value="${query}"
+                       placeholder="Nama produk atau SKU">
+            </div>
+
+            <button class="button button-primary"
+                    type="submit">Cari</button>
+
+            <a th:if="${!#strings.isEmpty(query)}"
+               class="reset-link"
+               th:href="@{/admin/products}">Hapus pencarian</a>
+        </form>
+
+        <p class="result-summary"
+           th:if="${!#strings.isEmpty(query)}"
+           th:text="|${#lists.size(products)} hasil untuk “${query}”|"></p>
+
+        <div class="table-container"
+             th:if="${!#lists.isEmpty(products)}"
+             tabindex="0"
+             role="region"
+             aria-label="Tabel produk">
+            <table>
+                <caption class="visually-hidden">
+                    Daftar produk PawCare beserta harga, stok, status, dan aksi
+                </caption>
+
+                <thead>
+                <tr>
+                    <th scope="col">Produk</th>
+                    <th scope="col">Kategori</th>
+                    <th scope="col">Untuk</th>
+                    <th scope="col" class="text-right">Harga</th>
+                    <th scope="col" class="text-right">Stok</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="actions-cell">Aksi</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="product : ${products}">
+                    <td class="product-cell">
+                        <span class="product-name"
+                              th:text="${product.name}"></span>
+                        <span class="product-sku"
+                              th:text="${product.sku}"></span>
+                    </td>
+
+                    <td th:text="${product.categoryLabel}"></td>
+
+                    <td th:text="${product.petTypeLabel}"></td>
+
+                    <td class="text-right price"
+                        th:text="|Rp ${#numbers.formatDecimal(product.price, 1, 'POINT', 2, 'COMMA')}|"></td>
+
+                    <td class="text-right">
+                        <span class="stock-value"
+                              th:text="${product.stock}"></span>
+
+                        <span class="stock-note"
+                              th:if="${product.stock == 0}">Habis</span>
+
+                        <span class="stock-note"
+                              th:if="${product.stock > 0 and product.stock &lt;= 5}">
+                            Menipis
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="badge"
+                              th:classappend="${product.active} ? 'badge-active' : 'badge-inactive'"
+                              th:text="${product.active} ? 'Aktif' : 'Nonaktif'"></span>
+                    </td>
+
+                    <td class="actions-cell">
+                        <div class="row-actions">
+                            <a class="button button-secondary"
+                               th:href="@{/admin/products/edit/{id}(id=${product.id})}"
+                               th:attr="aria-label=|Edit produk ${product.name}|">
+                                Edit
+                            </a>
+
+                            <a class="button button-secondary button-danger-secondary"
+                               th:href="@{/admin/products/delete/{id}(id=${product.id})}"
+                               th:attr="aria-label=|Hapus produk ${product.name} (SKU ${product.sku})|">
+                                Hapus
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${#lists.isEmpty(products)}" class="empty-state">
+            <div th:if="${totalProducts == 0}">
+                <h3>Belum ada produk</h3>
+                <p>Produk akan tampil setelah data ditambahkan.</p>
+            </div>
+
+            <div th:if="${totalProducts > 0}">
+                <h3>Produk tidak ditemukan</h3>
+                <p>Coba nama atau SKU lain.</p>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

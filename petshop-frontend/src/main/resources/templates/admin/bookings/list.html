@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Booking grooming | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-bookings.css}">
+    <script th:src="@{/js/admin-bookings.js}" defer></script>
+</head>
+<body class="admin-booking-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<header th:replace="~{fragments/admin :: header('bookings', 'page')}"></header>
+<main id="main" class="page" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/admin}">Dashboard</a><span aria-hidden="true">/</span>
+        <span aria-current="page">Booking grooming</span>
+    </nav>
+    <div class="page-heading">
+        <div><h1>Booking grooming</h1><p>Kelola pelanggan, jadwal, dan status layanan.</p></div>
+        <a class="button button-primary" th:href="@{/admin/bookings/add}">Tambah booking</a>
+    </div>
+    <section class="notice notice-success" role="status" th:if="${successMessage != null}">
+        <p th:text="${successMessage}"></p>
+    </section>
+    <section class="notice notice-error" role="alert" th:if="${errorMessage != null}">
+        <h2 th:text="${loadFailed ? 'Data belum dapat dimuat' : 'Booking belum dapat diproses'}"></h2><p th:text="${errorMessage}"></p>
+        <a class="button button-secondary" th:href="@{/admin/bookings}">Muat ulang daftar</a>
+    </section>
+    <section class="panel" aria-labelledby="booking-list-title" th:if="${!loadFailed}">
+        <div class="panel-header">
+            <h2 id="booking-list-title">Daftar booking</h2>
+            <span class="count-label" th:text="|${#lists.size(bookings)} booking|"></span>
+        </div>
+        <div class="table-container" tabindex="0" role="region" aria-label="Tabel booking grooming"
+             th:if="${!#lists.isEmpty(bookings)}">
+            <table>
+                <caption class="visually-hidden">Booking grooming beserta pelanggan, jadwal, harga, dan status.</caption>
+                <thead><tr>
+                    <th scope="col">Booking</th><th scope="col">Pelanggan</th><th scope="col">Hewan / layanan</th>
+                    <th scope="col">Jadwal</th><th scope="col" class="text-right">Harga</th>
+                    <th scope="col">Pembayaran</th><th scope="col">Status</th><th scope="col">Tindakan</th>
+                </tr></thead>
+                <tbody><tr th:each="booking : ${bookings}" data-booking-row>
+                    <td><a class="booking-number" th:href="@{/admin/bookings/{id}(id=${booking.id})}"
+                           th:text="${booking.bookingNumber}"></a></td>
+                    <td><strong th:text="${booking.customerName}"></strong>
+                        <span class="booking-secondary" th:text="${booking.customerPhone}"></span></td>
+                    <td><strong th:text="${booking.petName}"></strong>
+                        <span class="booking-secondary" th:text="|${booking.petTypeLabel} — ${booking.serviceName}|"></span></td>
+                    <td><span th:text="${#temporals.format(booking.bookingDate, 'dd/MM/yyyy')}"></span>
+                        <span class="booking-secondary" th:text="${booking.slotLabel}"></span></td>
+                    <td class="price text-right" th:text="|Rp ${#numbers.formatDecimal(booking.price, 1, 'POINT', 2, 'COMMA')}|"></td>
+                    <td th:text="${booking.paymentStatusLabel}"></td>
+                    <td><span class="badge" th:classappend="${'booking-status-' + #strings.toLowerCase(booking.status)}"
+                              th:text="${booking.statusLabel}"></span></td>
+                    <td><div class="booking-row-actions">
+                        <a th:href="@{/admin/bookings/{id}(id=${booking.id})}" th:attr="aria-label=|Detail booking ${booking.bookingNumber}|">Detail</a>
+                        <a th:if="${booking.canEdit}" th:href="@{/admin/bookings/edit/{id}(id=${booking.id})}"
+                           th:attr="aria-label=|Edit booking ${booking.bookingNumber}|">Edit</a>
+                        <button type="button" class="booking-text-button booking-danger" th:if="${booking.canDelete}"
+                                data-booking-delete hidden th:attr="data-url=@{/admin/bookings/delete/{id}(id=${booking.id})},data-number=${booking.bookingNumber},aria-label=|Hapus booking ${booking.bookingNumber}|">Hapus</button>
+                    </div></td>
+                </tr></tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(bookings)}">
+            <h3>Belum ada booking</h3><p>Tambahkan booking pertama untuk menjadwalkan layanan grooming.</p>
+            <a class="button button-primary" th:href="@{/admin/bookings/add}">Tambah booking</a>
+        </div>
+    </section>
+    <p class="booking-help">Booking belum lunas dapat diedit sebelum batas pembayaran. Booking lunas dan selesai disimpan sebagai riwayat.</p>
+    <noscript><p class="booking-help">Aktifkan JavaScript untuk membuka konfirmasi penghapusan.</p></noscript>
+</main>
+<dialog th:fragment="deleteModal" class="booking-dialog" id="booking-delete-dialog"
+        aria-labelledby="delete-booking-title" aria-describedby="delete-booking-description">
+    <h2 id="delete-booking-title">Hapus booking?</h2>
+    <p id="delete-booking-description">Booking <strong data-delete-booking-number></strong> akan dihapus. Tindakan ini tidak dapat dibatalkan.</p>
+    <form th:action="@{/admin/bookings}" method="post" data-booking-delete-form>
+        <div class="booking-actions">
+            <button class="button button-secondary" type="button" data-close-booking-dialog autofocus>Batal</button>
+            <button class="button button-danger" type="submit" data-confirm-booking-delete disabled>Hapus booking</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

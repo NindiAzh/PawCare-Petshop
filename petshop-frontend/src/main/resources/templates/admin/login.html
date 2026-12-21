@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Masuk admin | PawCare</title>
+
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+
+    <style>
+        .admin-login-page .topbar-inner {
+            flex-wrap: wrap;
+        }
+
+        .admin-login-page .login-main {
+            max-width: 540px;
+            padding-top: 48px;
+        }
+
+        .admin-login-page .login-intro {
+            margin-bottom: 24px;
+        }
+
+        .admin-login-page .login-intro p {
+            margin: 8px 0 0;
+            color: var(--muted);
+        }
+
+        .admin-login-page .login-panel {
+            padding: 28px;
+        }
+
+        .admin-login-page .notice {
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+
+        .admin-login-page .notice-success {
+            color: #14564b;
+            background: #edf8f2;
+            border-color: #b7dacf;
+        }
+
+        .admin-login-page .login-field {
+            margin-bottom: 20px;
+        }
+
+        .admin-login-page .login-field label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 650;
+        }
+
+        .admin-login-page .login-field input {
+            width: 100%;
+            min-width: 0;
+            min-height: 48px;
+            padding: 11px 13px;
+            border: 1px solid #9cb7b0;
+            border-radius: 10px;
+            color: var(--text);
+            background: white;
+        }
+
+        .admin-login-page .login-submit {
+            width: 100%;
+        }
+
+        .admin-login-page .login-links {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .admin-login-page .login-links a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+        }
+
+        .admin-login-page main {
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 480px) {
+            .admin-login-page .login-main {
+                padding-top: 28px;
+            }
+
+            .admin-login-page .login-panel {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body class="admin-login-page">
+
+<a class="skip-link" href="#konten-utama">
+    Lewati ke formulir masuk
+</a>
+
+<header class="topbar">
+    <div class="topbar-inner">
+
+        <a class="brand"
+           th:href="@{/}"
+           aria-label="PawCare, beranda">
+
+            <span class="brand-mark" aria-hidden="true">P</span>
+
+            <span>
+                PawCare
+                <span class="brand-subtitle">PETSHOP</span>
+            </span>
+        </a>
+
+        <a class="button button-secondary" th:href="@{/}">
+            Lihat situs
+        </a>
+
+    </div>
+</header>
+
+<main id="konten-utama"
+      class="page login-main"
+      tabindex="-1">
+
+    <div class="login-intro">
+        <h1>Masuk ke area admin</h1>
+        <p>Gunakan akun admin untuk mengelola data PawCare.</p>
+    </div>
+
+    <section class="notice notice-error"
+             role="alert"
+             th:if="${accessDenied}">
+
+        <h2>Permintaan belum dapat diproses</h2>
+
+        <p>
+            Buka kembali halaman formulir dari menu situs atau dashboard.
+            Jika sedang mengakses admin dan sesi berakhir, masuk kembali.
+        </p>
+    </section>
+
+    <section class="notice notice-error"
+             role="alert"
+             th:if="${loginError}">
+
+        <h2>Belum berhasil masuk</h2>
+
+        <p>
+            Nama pengguna atau kata sandi tidak sesuai.
+            Periksa kembali lalu coba lagi.
+        </p>
+    </section>
+
+    <section class="notice notice-success"
+             role="status"
+             aria-live="polite"
+             th:if="${loggedOut}">
+
+        <h2>Kamu sudah keluar</h2>
+
+        <p>
+            Masuk kembali saat ingin melanjutkan pengelolaan PawCare.
+        </p>
+    </section>
+
+    <div class="panel login-panel">
+
+        <form th:action="@{/admin/login}" method="post">
+
+            <div class="login-field">
+                <label for="username">Nama pengguna</label>
+
+                <input id="username"
+                       name="username"
+                       type="text"
+                       autocomplete="username"
+                       autocapitalize="none"
+                       spellcheck="false"
+                       required>
+            </div>
+
+            <div class="login-field">
+                <label for="password">Kata sandi</label>
+
+                <input id="password"
+                       name="password"
+                       type="password"
+                       autocomplete="current-password"
+                       required>
+            </div>
+
+            <button class="button button-primary login-submit"
+                    type="submit">
+                Masuk
+            </button>
+
+        </form>
+
+    </div>
+
+    <nav class="login-links" aria-label="Navigasi admin">
+        <a th:href="@{/admin}">Kembali ke dashboard</a>
+    </nav>
+
+</main>
+
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Checkout | PawCare</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/orders.css}">
+    <script th:src="@{/js/orders.js}" defer></script>
+</head>
+<body class="site-page order-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<header th:replace="~{fragments/public :: header('cart', 'location')}"></header>
+<main id="main" class="shell order-main" tabindex="-1">
+    <nav class="order-breadcrumb" aria-label="Lokasi halaman"><a th:href="@{/cart}">Keranjang</a><span aria-hidden="true">/</span><span aria-current="page">Checkout</span></nav>
+    <div class="order-heading"><div><h1>Checkout</h1><p>Isi data pelanggan dan pilih cara menerima pesanan.</p></div></div>
+    <section class="order-alert" role="alert" th:if="${errorMessage != null}"><h2>Pesanan belum dapat diproses</h2><p th:text="${errorMessage}"></p></section>
+    <section class="order-alert" role="alert" th:if="${saveUncertain}">
+        <h2>Periksa pesanan sebelum mencoba lagi</h2><p>Kami belum dapat memastikan hasil permintaan terakhir. Periksa hasilnya agar pesanan tidak terkirim dua kali.</p>
+        <form th:action="@{/checkout/recover}" method="post"><button class="button button-secondary" type="submit">Periksa pesanan</button></form>
+    </section>
+    <div class="order-grid">
+        <form class="order-panel" th:action="@{/checkout}" method="post" th:object="${checkoutForm}" novalidate>
+            <h2>Data pesanan</h2>
+            <section class="order-alert" role="alert" th:if="${!#maps.isEmpty(fieldErrors) or #fields.hasGlobalErrors()}">
+                <h2>Periksa kembali formulir</h2>
+                <ul><li th:each="error : ${fieldErrors}"><a th:href="|#${error.key}|" th:text="${error.value}"></a></li>
+                    <li th:each="message : ${#fields.globalErrors()}" th:text="${message}"></li></ul>
+            </section>
+            <div class="order-fields">
+                <div class="order-field">
+                    <label for="customerName">Nama pelanggan *</label>
+                    <input id="customerName" type="text" th:field="*{customerName}" autocomplete="name" maxlength="150" required
+                           th:attr="aria-invalid=${fieldErrors.containsKey('customerName')}">
+                    <p class="order-field-error" th:if="${fieldErrors.containsKey('customerName')}" th:text="${fieldErrors['customerName']}"></p>
+                </div>
+                <div class="order-field">
+                    <label for="customerPhone">Nomor telepon *</label>
+                    <input id="customerPhone" type="tel" th:field="*{customerPhone}" autocomplete="tel" maxlength="25" required
+                           th:attr="aria-invalid=${fieldErrors.containsKey('customerPhone')}">
+                    <p class="order-help">Gunakan nomor yang dapat dihubungi untuk pesanan ini.</p>
+                    <p class="order-field-error" th:if="${fieldErrors.containsKey('customerPhone')}" th:text="${fieldErrors['customerPhone']}"></p>
+                </div>
+                <div class="order-field order-field-wide">
+                    <label for="fulfillmentType">Cara menerima pesanan *</label>
+                    <select id="fulfillmentType" th:field="*{fulfillmentType}" required th:attr="aria-invalid=${fieldErrors.containsKey('fulfillmentType')}">
+                        <option value="PICKUP">Ambil di toko (pickup)</option><option value="DELIVERY">Antar ke alamat</option>
+                    </select>
+                    <p class="order-field-error" th:if="${fieldErrors.containsKey('fulfillmentType')}" th:text="${fieldErrors['fulfillmentType']}"></p>
+                </div>
+                <div class="order-field order-field-wide" data-delivery-address>
+                    <label for="deliveryAddress">Alamat pengantaran *</label>
+                    <textarea id="deliveryAddress" th:field="*{deliveryAddress}" rows="4" maxlength="500" autocomplete="street-address"
+                              th:required="${checkoutForm.fulfillmentType == 'DELIVERY'}" th:attr="aria-invalid=${fieldErrors.containsKey('deliveryAddress')}"></textarea>
+                    <p class="order-help">Isi alamat lengkap beserta patokan. Wajib untuk pilihan antar ke alamat.</p>
+                    <p class="order-field-error" th:if="${fieldErrors.containsKey('deliveryAddress')}" th:text="${fieldErrors['deliveryAddress']}"></p>
+                </div>
+                <div class="order-field order-field-wide">
+                    <label for="notes">Catatan pesanan (opsional)</label>
+                    <textarea id="notes" th:field="*{notes}" rows="3" maxlength="1000" th:attr="aria-invalid=${fieldErrors.containsKey('notes')}"></textarea>
+                    <p class="order-field-error" th:if="${fieldErrors.containsKey('notes')}" th:text="${fieldErrors['notes']}"></p>
+                </div>
+            </div>
+            <p class="order-help">Setelah pesanan dibuat, lanjutkan pembayaran QRIS pada ringkasan pesanan sebelum batas waktu berakhir.</p>
+            <div class="order-actions">
+                <button class="button button-primary" type="submit" data-checkout-submit th:disabled="${checkoutDisabled or saveUncertain}">Buat pesanan</button>
+                <a class="button button-secondary" th:href="@{/cart}">Kembali ke keranjang</a>
+            </div>
+        </form>
+        <aside class="order-panel" aria-labelledby="checkout-summary-title">
+            <h2 id="checkout-summary-title">Ringkasan belanja</h2>
+            <ul class="order-history"><li th:each="line : ${cartLines}"><span th:text="|${line.quantity} × ${line.name}|"></span>
+                <span class="order-secondary" th:text="|Rp ${#numbers.formatDecimal(line.subtotal, 1, 'POINT', 2, 'COMMA')}|"></span></li></ul>
+            <dl class="order-summary">
+                <div><dt>Subtotal produk</dt><dd th:text="|Rp ${#numbers.formatDecimal(cartSubtotal, 1, 'POINT', 2, 'COMMA')}|"></dd></div>
+                <div data-fulfillment-only="PICKUP"><dt>Biaya pickup</dt><dd>Rp 0,00</dd></div>
+                <div data-fulfillment-only="DELIVERY"><dt>Biaya antar</dt><dd th:text="|Rp ${#numbers.formatDecimal(deliveryFee, 1, 'POINT', 2, 'COMMA')}|"></dd></div>
+                <div class="order-summary-total" data-fulfillment-only="PICKUP"><dt>Total pickup</dt><dd th:text="|Rp ${#numbers.formatDecimal(cartSubtotal, 1, 'POINT', 2, 'COMMA')}|"></dd></div>
+                <div class="order-summary-total" data-fulfillment-only="DELIVERY"><dt>Total diantar</dt><dd th:text="|Rp ${#numbers.formatDecimal(cartSubtotal.add(deliveryFee), 1, 'POINT', 2, 'COMMA')}|"></dd></div>
+            </dl>
+            <p class="order-help">Harga dan stok diperiksa kembali saat pesanan dibuat. Periksa total pada ringkasan pesanan sebelum membayar.</p>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/public :: footer}"></footer>
+</body>
+</html>

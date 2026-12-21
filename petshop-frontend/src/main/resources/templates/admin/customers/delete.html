@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hapus pelanggan | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+		<link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        .customer-delete-page .topbar-inner { flex-wrap: wrap; }
+        .customer-delete-page .admin-nav { margin-left: auto; }
+        .customer-delete-page .admin-nav ul {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .customer-delete-page .admin-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 650;
+            text-decoration: none;
+        }
+        .customer-delete-page .admin-nav a:hover { background: #edf7f3; }
+        .customer-delete-page .admin-nav a[aria-current="location"] {
+            color: var(--primary-dark);
+            background: #e7f5ee;
+        }
+        .customer-delete-page .breadcrumb { flex-wrap: wrap; }
+        .customer-delete-page .page-heading > .button { flex-shrink: 0; }
+        .customer-delete-page .panel-header { flex-wrap: wrap; }
+        .customer-delete-page .delete-body { padding: 24px; }
+        .customer-delete-page .customer-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px 24px;
+            margin: 0 0 24px;
+        }
+        .customer-delete-page .customer-detail { min-width: 0; }
+        .customer-delete-page .customer-detail-wide { grid-column: 1 / -1; }
+        .customer-delete-page .customer-details dt {
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 650;
+        }
+        .customer-delete-page .customer-details dd {
+            margin: 6px 0 0;
+            overflow-wrap: anywhere;
+        }
+        .customer-delete-page .customer-name { font-size: 20px; font-weight: 650; }
+        .customer-delete-page .customer-phone,
+        .customer-delete-page .customer-id { font-variant-numeric: tabular-nums; }
+        .customer-delete-page .delete-note {
+            background: #fff5f3;
+            border-color: #f0c5bf;
+            color: #8c3027;
+        }
+        .customer-delete-page .delete-note h3 { margin: 0; font-size: 18px; }
+        .customer-delete-page .delete-note p { overflow-wrap: anywhere; }
+        .customer-delete-page .delete-note a { color: inherit; font-weight: 650; }
+        .customer-delete-page .delete-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+        .customer-delete-page .button-danger { color: white; background: #b42318; }
+        .customer-delete-page .button-danger:hover { background: #912018; }
+        @media (max-width: 640px) {
+            .customer-delete-page .admin-nav { order: 3; width: 100%; margin-left: 0; }
+            .customer-delete-page .admin-nav li { flex: 1; }
+            .customer-delete-page .page-heading > .button { width: 100%; }
+            .customer-delete-page .delete-body { padding: 18px; }
+            .customer-delete-page .customer-details { grid-template-columns: minmax(0, 1fr); }
+            .customer-delete-page .delete-note { padding: 18px; }
+            .customer-delete-page .delete-actions .button { width: 100%; }
+        }
+    </style>
+</head>
+<body class="customer-delete-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+
+<header class="topbar" th:replace="~{fragments/admin :: header('customers', 'page')}">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin/products}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+        <nav class="admin-nav" aria-label="Navigasi admin">
+            <ul>
+                <li><a th:href="@{/admin/products}">Produk</a></li>
+                <li><a th:href="@{/admin/customers}" aria-current="location">Pelanggan</a></li>
+            </ul>
+        </nav>
+        <span class="admin-label">Area admin</span>
+    </div>
+</header>
+
+<main id="main" class="page" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/admin/customers}">Pelanggan</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Hapus pelanggan</span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1>Hapus pelanggan</h1>
+            <p id="delete-warning-text">Periksa kembali data pelanggan berikut sebelum menghapusnya.</p>
+        </div>
+        <a class="button button-secondary"
+           th:href="@{/admin/customers}">Kembali ke daftar</a>
+    </div>
+
+    <section class="panel" aria-labelledby="customer-delete-title">
+        <div class="panel-header">
+            <h2 id="customer-delete-title">Konfirmasi penghapusan</h2>
+        </div>
+
+        <div class="delete-body">
+            <dl class="customer-details">
+                <div class="customer-detail customer-detail-wide">
+                    <dt>Nama pelanggan</dt>
+                    <dd class="customer-name" th:text="${customer.name}"></dd>
+                </div>
+                <div class="customer-detail">
+                    <dt>Nomor telepon</dt>
+                    <dd class="customer-phone" th:text="${customer.phone}"></dd>
+                </div>
+                <div class="customer-detail">
+                    <dt>Email</dt>
+                    <dd th:text="${customer.emailLabel}"></dd>
+                </div>
+                <div class="customer-detail">
+                    <dt>ID pelanggan</dt>
+                    <dd class="customer-id" th:text="${customer.id}"></dd>
+                </div>
+                <div class="customer-detail">
+                    <dt>Status</dt>
+                    <dd>
+                        <span class="badge"
+                              th:classappend="${customer.active == true ? 'badge-active' : 'badge-inactive'}"
+                              th:text="${customer.active == true ? 'Aktif' : 'Nonaktif'}"></span>
+                    </dd>
+                </div>
+            </dl>
+
+            <section class="notice delete-note" aria-labelledby="delete-note-title">
+                <h3 id="delete-note-title">Catatan penghapusan</h3>
+                <p id="delete-reference-note">Jika penghapusan ditolak, alasan penolakannya akan ditampilkan.</p>
+                <p>
+                    Untuk mengubah informasi atau status pelanggan, buka
+                    <a th:href="@{/admin/customers/edit/{id}(id=${customer.id})}">Edit pelanggan</a>.
+                </p>
+            </section>
+
+            <form class="delete-actions"
+                  th:action="@{/admin/customers/delete/{id}(id=${customer.id})}"
+                  method="post">
+                <button class="button button-danger" type="submit"
+                        aria-describedby="delete-warning-text delete-reference-note"
+                        th:attr="aria-label=|Hapus pelanggan ${customer.name} (ID ${customer.id})|">Hapus pelanggan</button>
+                <a class="button button-secondary" th:href="@{/admin/customers}">Batal</a>
+            </form>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<header th:fragment="header(navKey, currentMark)"
+        class="site-header unified-public-header">
+
+    <div class="shell header-inner">
+
+        <a class="brand"
+           th:href="@{/}"
+           aria-label="PawCare, beranda">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>
+                PawCare
+                <span class="brand-subtitle">PETSHOP</span>
+            </span>
+        </a>
+
+        <nav class="main-nav" aria-label="Navigasi utama">
+            <ul>
+                <li>
+                    <a th:href="@{/}"
+                       th:attr="aria-current=${navKey == 'home' ? currentMark : null}">
+                        Beranda
+                    </a>
+                </li>
+
+                <li>
+                    <a th:href="@{/products}"
+                       th:attr="aria-current=${navKey == 'products' ? currentMark : null}">
+                        Produk
+                    </a>
+                </li>
+
+                <li>
+                    <a th:href="@{/grooming}"
+                       th:attr="aria-current=${navKey == 'grooming' ? currentMark : null}">
+                        Grooming
+                    </a>
+                </li>
+
+                <li>
+                    <a th:href="@{/booking/grooming}"
+                       th:attr="aria-current=${navKey == 'booking' ? currentMark : null}">
+                        Booking
+                    </a>
+                </li>
+
+                <li>
+                    <a th:href="@{/cart}"
+                       th:attr="aria-current=${navKey == 'cart' ? currentMark : null}">
+                        Keranjang
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <a class="button button-secondary admin-entry"
+           th:href="@{/admin/login}"
+           th:attr="aria-current=${navKey == 'admin' ? currentMark : null}">
+            Area admin
+        </a>
+
+    </div>
+</header>
+
+<footer th:fragment="footer"
+        class="site-footer unified-public-footer">
+
+    <div class="shell">
+
+        <div class="footer-main">
+
+            <a class="brand"
+               th:href="@{/}"
+               aria-label="PawCare, beranda">
+                <span class="brand-mark" aria-hidden="true">P</span>
+                <span>
+                    PawCare
+                    <span class="brand-subtitle">PETSHOP</span>
+                </span>
+            </a>
+
+            <nav class="footer-nav" aria-label="Tautan footer">
+                <a th:href="@{/}">Beranda</a>
+                <a th:href="@{/products}">Produk</a>
+                <a th:href="@{/grooming}">Grooming</a>
+                <a th:href="@{/booking/grooming}">Booking</a>
+                <a th:href="@{/cart}">Keranjang</a>
+            </nav>
+
+        </div>
+
+        <div class="footer-bottom">
+            <p>Teman berbulu, bagian dari keluarga.</p>
+
+            <a class="admin-link" th:href="@{/admin/login}">
+                Area admin
+                <span aria-hidden="true">↗</span>
+            </a>
+        </div>
+
+    </div>
+</footer>
+
+</body>
+</html>

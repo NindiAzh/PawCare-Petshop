@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<section class="payment-panel"
+         th:fragment="panel(payment, payAction, statusUrl)"
+         th:if="${payment != null}"
+         data-payment-panel
+         th:attr="data-status-url=${statusUrl},
+                  data-payment-number=${payment.paymentNumber},
+                  data-status=${payment.status},
+                  data-expires-at=${payment.expiresAt},
+                  data-server-now=${payment.serverNow}">
+
+    <div class="payment-heading">
+        <h2>Pembayaran</h2>
+
+        <span class="payment-badge"
+              th:text="${payment.methodLabel}">
+        </span>
+    </div>
+
+    <div class="payment-layout">
+
+        <div class="payment-qr" th:if="${payment.canPay}">
+            <img th:if="${payment.qrImageDataUri != null}"
+                 th:src="${payment.qrImageDataUri}"
+                 alt="Kode QR pembayaran untuk transaksi ini"
+                 width="280"
+                 height="280">
+
+            <p class="payment-caption">
+                QRIS · satu kode untuk transaksi ini
+            </p>
+        </div>
+
+        <div class="payment-info">
+
+            <p class="payment-caption">Jumlah pembayaran</p>
+
+            <p class="payment-amount"
+               th:text="|Rp ${#numbers.formatDecimal(payment.amount, 1, 'POINT', 2, 'COMMA')}|">
+            </p>
+
+            <dl class="payment-meta">
+
+                <div>
+                    <dt>Nomor pembayaran</dt>
+                    <dd class="payment-number"
+                        th:text="${payment.paymentNumber}">
+                    </dd>
+                </div>
+
+                <div>
+                    <dt>Status</dt>
+                    <dd th:text="${payment.statusLabel}"></dd>
+                </div>
+
+                <div th:if="${payment.expiresAt != null and payment.status == 'PENDING'}">
+                    <dt>Batas pembayaran</dt>
+                    <dd th:text="|${#temporals.format(payment.expiresAtWib, 'dd/MM/yyyy HH:mm:ss')} WIB|">
+                    </dd>
+                </div>
+
+                <div th:if="${payment.paidAt != null}">
+                    <dt>Dibayar pada</dt>
+                    <dd th:text="|${#temporals.format(payment.paidAtWib, 'dd/MM/yyyy HH:mm:ss')} WIB|">
+                    </dd>
+                </div>
+
+                <div th:if="${payment.cashReceived != null}">
+                    <dt>Uang diterima</dt>
+                    <dd th:text="|Rp ${#numbers.formatDecimal(payment.cashReceived, 1, 'POINT', 2, 'COMMA')}|">
+                    </dd>
+                </div>
+
+                <div th:if="${payment.cashChange != null}">
+                    <dt>Kembalian</dt>
+                    <dd th:text="|Rp ${#numbers.formatDecimal(payment.cashChange, 1, 'POINT', 2, 'COMMA')}|">
+                    </dd>
+                </div>
+
+            </dl>
+
+            <div class="payment-clock"
+                 th:if="${payment.status == 'PENDING'}">
+
+                <span>Sisa waktu</span>
+                <strong data-payment-countdown>Memeriksa waktu…</strong>
+
+            </div>
+
+            <p class="payment-caption"
+               data-payment-message
+               aria-live="polite">
+            </p>
+
+            <form th:if="${payment.canPay}"
+                  th:action="${payAction}"
+                  method="post"
+                  data-payment-form>
+
+                <input type="hidden"
+                       name="paymentNumber"
+                       th:value="${payment.paymentNumber}">
+
+                <button class="button button-primary"
+                        type="submit"
+                        data-pay-button>
+                    Bayar
+                </button>
+
+                <p class="payment-caption">
+                    Selesaikan pembayaran sebelum batas waktu berakhir.
+                </p>
+
+            </form>
+
+            <p class="payment-success"
+               th:if="${payment.status == 'PAID'}">
+                Pembayaran berhasil dan sudah tercatat.
+            </p>
+
+            <p class="payment-expired"
+               th:if="${payment.status == 'EXPIRED'}">
+                Waktu pembayaran habis.
+                Buat pesanan atau booking baru untuk melanjutkan.
+            </p>
+
+            <p th:if="${payment.status == 'CANCELLED'}">
+                Pembayaran dibatalkan.
+            </p>
+
+        </div>
+    </div>
+
+</section>
+
+</body>
+</html>

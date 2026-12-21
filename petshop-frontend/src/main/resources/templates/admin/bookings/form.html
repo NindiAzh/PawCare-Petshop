@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${editMode ? 'Edit booking | PawCare Admin' : 'Tambah booking | PawCare Admin'}">Booking | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-bookings.css}">
+</head>
+<body class="admin-booking-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<header th:replace="~{fragments/admin :: header('bookings', 'location')}"></header>
+<main id="main" class="page" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/admin/bookings}">Booking grooming</a><span aria-hidden="true">/</span>
+        <span aria-current="page" th:text="${editMode ? 'Edit booking' : 'Tambah booking'}"></span>
+    </nav>
+    <div class="page-heading">
+        <div><h1 th:text="${editMode ? 'Edit booking' : 'Tambah booking'}"></h1>
+            <p>Pilih tanggal, pelanggan, dan layanan grooming.</p></div>
+        <a class="button button-secondary" th:href="@{/admin/bookings}">Kembali ke daftar</a>
+    </div>
+    <section class="notice notice-error" role="alert" th:if="${errorMessage != null}">
+        <h2>Booking belum dapat diproses</h2><p th:text="${errorMessage}"></p>
+    </section>
+    <section class="notice notice-error" role="alert" th:if="${saveUncertain == true}">
+        <h2>Periksa hasil penyimpanan</h2>
+        <p>Periksa daftar booking sebelum mencoba lagi agar booking tidak dibuat dua kali.</p>
+        <a class="button button-secondary" th:href="@{/admin/bookings}">Periksa daftar booking</a>
+    </section>
+    <section class="panel booking-date-panel" aria-labelledby="booking-date-title">
+        <div class="panel-header"><h2 id="booking-date-title">1. Pilih tanggal</h2></div>
+        <form class="booking-date-form" method="get"
+              th:action="${editMode} ? @{/admin/bookings/edit/{id}(id=${bookingId})} : @{/admin/bookings/add}">
+            <div class="booking-field">
+                <label for="slotDate">Tanggal grooming</label>
+                <input id="slotDate" name="date" type="date" required th:value="${bookingForm.bookingDate}"
+                       th:attr="min=${todayDate}" aria-describedby="slotDate-help">
+                <p id="slotDate-help" class="booking-help">Muat slot sebelum mengisi formulir. Mengganti tanggal memuat ulang halaman.</p>
+            </div>
+            <button class="button button-secondary" type="submit">Muat slot</button>
+        </form>
+    </section>
+    <section class="panel" aria-labelledby="booking-form-title">
+        <div class="panel-header"><h2 id="booking-form-title">2. Isi booking</h2><span class="count-label">* Wajib diisi</span></div>
+        <form class="booking-form" method="post" th:object="${bookingForm}" novalidate
+              th:action="${editMode} ? @{/admin/bookings/edit/{id}(id=${bookingId})} : @{/admin/bookings/add}">
+            <section class="notice notice-error" role="alert"
+                     th:if="${!#maps.isEmpty(fieldErrors) or #fields.hasGlobalErrors()}">
+                <h2>Periksa kembali formulir</h2>
+                <ul th:if="${!#maps.isEmpty(fieldErrors)}"><li th:each="error : ${fieldErrors}">
+                    <a th:href="|#${error.key}|" th:text="${error.value}"></a>
+                </li></ul>
+                <ul th:if="${#fields.hasGlobalErrors()}"><li th:each="message : ${#fields.globalErrors()}" th:text="${message}"></li></ul>
+            </section>
+            <p class="notice notice-error" role="alert" th:if="${!optionsAvailable}">
+                Pilihan pelanggan, layanan, atau jadwal belum tersedia. Periksa data master lalu muat ulang halaman.
+            </p>
+            <div class="booking-form-grid">
+                <div class="booking-field">
+                    <label for="customerId">Pelanggan *</label>
+                    <input id="customerId" type="text" inputmode="numeric" list="booking-customers"
+                           th:field="*{customerId}" autocomplete="off" required placeholder="Pilih pelanggan dari daftar"
+                           aria-describedby="customerId-help customerId-error" th:attr="aria-invalid=${fieldErrors.containsKey('customerId')}">
+                    <datalist id="booking-customers">
+                        <option th:each="customer : ${customers}" th:value="${customer.id}"
+                                th:label="|${customer.name} — ${customer.phone} — ID ${customer.id}|"></option>
+                    </datalist>
+                    <p id="customerId-help" class="booking-help">Daftar menampilkan nama dan telepon; pilihan tersimpan sebagai ID pelanggan.</p>
+                    <p id="customerId-error" class="booking-field-error" th:if="${fieldErrors.containsKey('customerId')}" th:text="${fieldErrors['customerId']}"></p>
+                </div>
+                <div class="booking-field">
+                    <label for="serviceId">Layanan grooming *</label>
+                    <input id="serviceId" type="text" inputmode="numeric" list="booking-services"
+                           th:field="*{serviceId}" autocomplete="off" required placeholder="Pilih layanan dari daftar"
+                           aria-describedby="serviceId-help serviceId-error" th:attr="aria-invalid=${fieldErrors.containsKey('serviceId')}">
+                    <datalist id="booking-services">
+                        <option th:each="service : ${services}" th:value="${service.id}"
+                                th:label="|${service.name} — ${service.petTypeLabel} — ID ${service.id}|"></option>
+                    </datalist>
+                    <p id="serviceId-help" class="booking-help">Pilih layanan yang sesuai jenis hewan. Harga ditentukan dari layanan yang dipilih.</p>
+                    <p id="serviceId-error" class="booking-field-error" th:if="${fieldErrors.containsKey('serviceId')}" th:text="${fieldErrors['serviceId']}"></p>
+                </div>
+                <div class="booking-field booking-field-wide"><label for="customerEmail">Email pelanggan</label><input id="customerEmail" type="email" th:field="*{customerEmail}" maxlength="150" autocomplete="email"><p class="booking-help">Boleh dikosongkan jika email sudah tersedia di data pelanggan.</p><p class="booking-field-error" th:if="${fieldErrors.containsKey('customerEmail')}" th:text="${fieldErrors['customerEmail']}"></p></div>
+                <div class="booking-field">
+                    <label for="petName">Nama hewan *</label>
+                    <input id="petName" type="text" th:field="*{petName}" required maxlength="100" autocomplete="off"
+                           aria-describedby="petName-error" th:attr="aria-invalid=${fieldErrors.containsKey('petName')}">
+                    <p id="petName-error" class="booking-field-error" th:if="${fieldErrors.containsKey('petName')}" th:text="${fieldErrors['petName']}"></p>
+                </div>
+                <div class="booking-field">
+                    <label for="petType">Jenis hewan *</label>
+                    <select id="petType" th:field="*{petType}" required aria-describedby="petType-error"
+                            th:attr="aria-invalid=${fieldErrors.containsKey('petType')}">
+                        <option value="">Pilih jenis hewan</option><option value="CAT">Kucing</option><option value="DOG">Anjing</option>
+                    </select>
+                    <p id="petType-error" class="booking-field-error" th:if="${fieldErrors.containsKey('petType')}" th:text="${fieldErrors['petType']}"></p>
+                </div>
+                <div class="booking-field">
+                    <label for="bookingDate">Tanggal terpilih *</label>
+                    <input id="bookingDate" type="date" th:field="*{bookingDate}" readonly required
+                           aria-describedby="bookingDate-help bookingDate-error" th:attr="aria-invalid=${fieldErrors.containsKey('bookingDate')}">
+                    <p id="bookingDate-help" class="booking-help">Untuk mengganti tanggal, gunakan bagian Pilih tanggal di atas.</p>
+                    <p id="bookingDate-error" class="booking-field-error" th:if="${fieldErrors.containsKey('bookingDate')}" th:text="${fieldErrors['bookingDate']}"></p>
+                </div>
+                <div class="booking-field">
+                    <label for="slotCode">Jam grooming *</label>
+                    <select id="slotCode" th:field="*{slotCode}" required aria-describedby="slotCode-help slotCode-error"
+                            th:attr="aria-invalid=${fieldErrors.containsKey('slotCode')}">
+                        <option value="">Pilih jam</option>
+                        <option th:each="slot : ${slots}" th:value="${slot.slotCode}"
+                                th:disabled="${!slot.available}"
+                                th:text="${slot.label + (!slot.available ? ' — tidak tersedia' : '')}"></option>
+                    </select>
+                    <p id="slotCode-help" class="booking-help">Ketersediaan diperiksa kembali saat booking disimpan.</p>
+                    <p id="slotCode-error" class="booking-field-error" th:if="${fieldErrors.containsKey('slotCode')}" th:text="${fieldErrors['slotCode']}"></p>
+                </div>
+                <div class="booking-field booking-field-wide">
+                    <label for="notes">Catatan (opsional)</label>
+                    <textarea id="notes" th:field="*{notes}" rows="4" maxlength="1000"
+                              aria-describedby="notes-error" th:attr="aria-invalid=${fieldErrors.containsKey('notes')}"></textarea>
+                    <p id="notes-error" class="booking-field-error" th:if="${fieldErrors.containsKey('notes')}" th:text="${fieldErrors['notes']}"></p>
+                </div>
+            </div>
+            <div class="booking-actions">
+                <button class="button button-primary" type="submit" data-save-booking
+                        th:disabled="${!optionsAvailable or saveUncertain == true}"
+                        th:text="${editMode ? 'Simpan perubahan' : 'Simpan booking'}"></button>
+                <a class="button button-secondary" th:href="@{/admin/bookings}">Batal</a>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

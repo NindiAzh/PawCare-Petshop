@@ -1,0 +1,420 @@
+/* ==================================================
+   NAVIGASI WEBSITE PENGUNJUNG
+   ================================================== */
+
+.unified-public-header .header-inner {
+    gap: 20px;
+}
+
+.unified-public-header .main-nav {
+    margin-left: auto;
+}
+
+.unified-public-header .main-nav a[aria-current],
+.unified-public-header .admin-entry[aria-current] {
+    color: var(--primary-dark);
+    background: #e6f0e8;
+}
+
+.unified-public-header .admin-entry {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+}
+
+.unified-public-footer .footer-nav {
+    gap: 8px 18px;
+}
+
+
+/* ==================================================
+   HEADER DAN NAVIGASI ADMIN
+   ================================================== */
+
+.unified-admin-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    max-width: 1160px;
+    min-height: 84px;
+    margin: 0 auto;
+    padding: 16px 24px;
+}
+
+.unified-admin-header .brand {
+    flex-shrink: 0;
+    min-height: 44px;
+}
+
+.unified-admin-nav {
+    margin-left: auto;
+}
+
+.unified-admin-nav ul {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.unified-admin-nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    height: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+}
+
+.unified-admin-nav a:hover {
+    background: #edf7f3;
+}
+
+.unified-admin-nav a[aria-current] {
+    color: var(--primary-dark);
+    background: #e7f5ee;
+}
+
+.unified-admin-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.unified-admin-actions .button {
+    gap: 8px;
+}
+
+.unified-logout-form {
+    margin: 0;
+}
+
+.unified-admin-header a:focus-visible,
+.unified-admin-header button:focus-visible {
+    outline: 3px solid #b65316;
+    outline-offset: 4px;
+}
+
+
+/* ==================================================
+   HALAMAN LOGIN ADMIN
+   ================================================== */
+
+.login-page .login-main {
+    max-width: 540px;
+    padding-block: 64px 80px;
+}
+
+.login-page .login-card {
+    padding: 36px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: #fffefa;
+}
+
+.login-page .login-card h1 {
+    margin-bottom: 16px;
+    font-size: clamp(30px, 4vw, 38px);
+    line-height: 1.18;
+    letter-spacing: -1.2px;
+}
+
+.login-page .login-intro {
+    margin-bottom: 28px;
+    color: var(--muted);
+}
+
+.login-page .login-field {
+    margin-bottom: 20px;
+}
+
+.login-page .login-field label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.login-page .login-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+    padding: 10px 12px;
+    border: 1px solid #78958b;
+    border-radius: 10px;
+    color: var(--text);
+    background: white;
+    font: inherit;
+}
+
+.login-page .login-form .button {
+    width: 100%;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.login-page input:focus-visible,
+.login-page button:focus-visible {
+    outline: 3px solid #b65316;
+    outline-offset: 4px;
+}
+
+.login-page .login-return {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 18px;
+    text-align: center;
+    text-underline-offset: 4px;
+}
+
+.login-page .login-alert {
+    margin-bottom: 24px;
+    padding: 16px;
+    border: 1px solid #e0bbb1;
+    border-radius: 12px;
+    color: #813c2e;
+    background: #fff5ef;
+    font-size: 14px;
+}
+
+.login-page .login-success {
+    color: #166534;
+    border-color: #b8dec6;
+    background: #e7f5ee;
+}
+
+
+/* ==================================================
+   DASHBOARD ADMIN
+   ================================================== */
+
+.dashboard-page .page-heading p {
+    overflow-wrap: anywhere;
+}
+
+.dashboard-page .dashboard-intro {
+    margin: 0 0 24px;
+    color: var(--muted);
+}
+
+.dashboard-page .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.dashboard-page .dashboard-module {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 28px;
+}
+
+.dashboard-page .dashboard-module .module-label {
+    margin: 0 0 12px;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.dashboard-page .dashboard-module h2 {
+    margin-bottom: 14px;
+    font-size: 23px;
+    line-height: 1.3;
+}
+
+.dashboard-page .dashboard-module > p:not(.module-label) {
+    margin: 0 0 28px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.dashboard-page .dashboard-module .button {
+    margin-top: auto;
+}
+
+
+/* ==================================================
+   HALAMAN AKSES DITOLAK
+   ================================================== */
+
+.access-denied-page .access-main {
+    max-width: 760px;
+    padding-block: 64px 80px;
+}
+
+.access-denied-page .access-card {
+    padding: 40px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: #fffefa;
+}
+
+.access-denied-page .access-card h1 {
+    margin-bottom: 20px;
+    font-size: clamp(30px, 4vw, 42px);
+    line-height: 1.18;
+    letter-spacing: -1.3px;
+}
+
+.access-denied-page .access-card > p:last-of-type {
+    margin-bottom: 28px;
+    color: var(--muted);
+}
+
+.access-denied-page .access-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+
+/* ==================================================
+   RESPONSIVE: MAKSIMAL 900 PX
+   ================================================== */
+
+@media (max-width: 900px) {
+
+    .unified-admin-nav {
+        order: 3;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .unified-admin-nav ul {
+        justify-content: center;
+    }
+
+    .unified-admin-actions {
+        margin-left: auto;
+    }
+}
+
+
+/* ==================================================
+   RESPONSIVE: MAKSIMAL 800 PX
+   ================================================== */
+
+@media (max-width: 800px) {
+
+    .unified-public-header .header-inner {
+        flex-direction: row;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .unified-public-header .main-nav {
+        order: 3;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .unified-public-header .main-nav ul {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+    }
+
+    .unified-public-header .main-nav a {
+        padding-inline: 6px;
+    }
+
+    .dashboard-page .dashboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* ==================================================
+   RESPONSIVE: MAKSIMAL 640 PX
+   ================================================== */
+
+@media (max-width: 640px) {
+
+    .unified-admin-inner {
+        padding: 16px;
+    }
+
+    .unified-admin-nav ul {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .unified-admin-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .unified-admin-actions > .button,
+    .unified-logout-form {
+        flex: 1;
+    }
+
+    .unified-logout-form .button {
+        width: 100%;
+    }
+
+    .dashboard-page .dashboard-module {
+        padding: 24px;
+    }
+
+    .login-page .login-main,
+    .access-denied-page .access-main {
+        padding-block: 40px 48px;
+    }
+
+    .login-page .login-card,
+    .access-denied-page .access-card {
+        padding: 26px 22px;
+    }
+
+    .access-denied-page .access-actions .button {
+        width: 100%;
+    }
+}
+
+
+/* ==================================================
+   RESPONSIVE: MAKSIMAL 480 PX
+   ================================================== */
+
+@media (max-width: 480px) {
+
+    .unified-public-footer .footer-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 20px;
+        width: 100%;
+    }
+}
+
+
+/* ==================================================
+   RESPONSIVE: MAKSIMAL 360 PX
+   ================================================== */
+
+@media (max-width: 360px) {
+
+    .unified-public-header .main-nav ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

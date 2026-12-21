@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${receipt == null ? 'Booking grooming | PawCare' : 'Pembayaran grooming | PawCare'}">Booking grooming | PawCare</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+    <link rel="stylesheet" th:href="@{/css/booking.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/payments.css}">
+    <script th:src="@{/js/payments.js}" defer></script>
+    <script th:src="@{/js/booking-calendar.js}" defer></script>
+</head>
+<body class="site-page booking-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<header th:replace="~{fragments/public :: header('booking', ${receipt == null ? 'page' : 'location'})}"></header>
+
+<main id="main" class="shell booking-main" tabindex="-1">
+    <nav class="booking-breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/grooming}">Grooming</a><span aria-hidden="true">/</span><span aria-current="page">Booking</span>
+    </nav>
+    <div class="booking-heading">
+        <p class="eyebrow">Perhatian untuk si kesayangan</p>
+        <h1 th:text="${receipt == null ? 'Booking grooming' : 'Ringkasan booking'}">Booking grooming</h1>
+        <p th:text="${receipt == null ? 'Lengkapi data dan periksa jadwal sebelum mengirim booking.' : 'Bayar sebelum batas waktu berakhir agar slot grooming terkonfirmasi.'}"></p>
+    </div>
+
+    <section class="booking-alert" th:if="${successMessage != null}" role="status"><p th:text="${successMessage}"></p></section>
+    <section class="booking-alert" th:if="${errorMessage != null}" role="alert" aria-labelledby="booking-error-title">
+        <h2 id="booking-error-title">Periksa informasi booking</h2>
+        <p th:text="${errorMessage}"></p>
+        <a th:href="@{/booking/grooming}">Muat ulang formulir</a>
+    </section>
+
+    <section class="booking-alert" th:if="${saveUncertain == true}" role="alert"><h2>Periksa hasil booking</h2><p>Permintaan sebelumnya sedang diperiksa. Gunakan tombol ini untuk mengambil hasil tanpa membuat booking ganda.</p><form th:action="@{/booking/grooming/recover}" method="post"><button class="button button-primary" type="submit">Periksa hasil booking</button></form></section>
+    <form class="booking-panel" th:if="${formVisible}" th:action="@{/booking/grooming}"
+          th:object="${bookingForm}" method="post" data-booking-calendar th:attr="data-slots-url=@{/booking/grooming/slots},data-blocked=${saveUncertain or #lists.isEmpty(services)}">
+        <input type="hidden" name="token" th:value="${bookingToken}">
+        <div class="panel-heading"><h2>Data booking</h2><p>* Wajib diisi</p></div>
+        <section class="booking-alert error-summary" th:if="${#fields.hasAnyErrors()}" role="alert" aria-labelledby="validation-title">
+            <h2 id="validation-title">Periksa kembali formulir</h2>
+            <ul>
+                <li th:if="${#fields.hasErrors('customerName')}"><a href="#customerName" th:errors="*{customerName}"></a></li>
+                <li th:if="${#fields.hasErrors('customerPhone')}"><a href="#customerPhone" th:errors="*{customerPhone}"></a></li>
+                <li th:if="${#fields.hasErrors('customerEmail')}"><a href="#customerEmail" th:errors="*{customerEmail}"></a></li>
+                <li th:if="${#fields.hasErrors('petName')}"><a href="#petName" th:errors="*{petName}"></a></li>
+                <li th:if="${#fields.hasErrors('petType')}"><a href="#petType" th:errors="*{petType}"></a></li>
+                <li th:if="${#fields.hasErrors('serviceId')}"><a href="#serviceId">Pilih layanan yang tersedia.</a></li>
+                <li th:if="${#fields.hasErrors('bookingDate')}"><a href="#bookingDate">Pilih tanggal yang valid, mulai hari ini.</a></li>
+                <li th:if="${#fields.hasErrors('slotCode')}"><a href="#slotCode" th:errors="*{slotCode}"></a></li>
+                <li th:if="${#fields.hasErrors('notes')}"><a href="#notes" th:errors="*{notes}"></a></li>
+                <li th:each="message : ${#fields.globalErrors()}" th:text="${message}"></li>
+            </ul>
+        </section>
+
+        <div class="booking-grid">
+            <div class="form-field">
+                <label for="customerName">Nama pelanggan <span aria-hidden="true">*</span></label>
+                <input id="customerName" type="text" th:field="*{customerName}" autocomplete="name" maxlength="150" required
+                       th:attr="aria-invalid=${#fields.hasErrors('customerName')},aria-describedby=${#fields.hasErrors('customerName') ? 'customerName-error' : null}">
+                <p id="customerName-error" class="field-error" th:if="${#fields.hasErrors('customerName')}" th:errors="*{customerName}"></p>
+            </div>
+            <div class="form-field">
+                <label for="customerPhone">Nomor telepon <span aria-hidden="true">*</span></label>
+                <input id="customerPhone" type="tel" th:field="*{customerPhone}" autocomplete="tel" maxlength="30" placeholder="0812 3456 7890" required
+                       th:attr="aria-invalid=${#fields.hasErrors('customerPhone')},aria-describedby=${#fields.hasErrors('customerPhone') ? 'phone-help customerPhone-error' : 'phone-help'}">
+                <p id="phone-help" class="form-help">Boleh memakai spasi, tanda kurung, atau tanda hubung. Nomor internasional dapat diawali +.</p>
+                <p id="customerPhone-error" class="field-error" th:if="${#fields.hasErrors('customerPhone')}" th:errors="*{customerPhone}"></p>
+            </div>
+            <div class="form-field field-wide">
+                <label for="customerEmail">Email pelanggan *</label>
+                <input id="customerEmail" type="email" th:field="*{customerEmail}" autocomplete="email" maxlength="150" required placeholder="nama@email.com">
+                <p class="field-error" th:if="${#fields.hasErrors('customerEmail')}" th:errors="*{customerEmail}"></p>
+            </div>
+            <div class="form-field">
+                <label for="petName">Nama hewan <span aria-hidden="true">*</span></label>
+                <input id="petName" type="text" th:field="*{petName}" maxlength="100" placeholder="Milo" required
+                       th:attr="aria-invalid=${#fields.hasErrors('petName')},aria-describedby=${#fields.hasErrors('petName') ? 'petName-error' : null}">
+                <p id="petName-error" class="field-error" th:if="${#fields.hasErrors('petName')}" th:errors="*{petName}"></p>
+            </div>
+            <div class="form-field">
+                <label for="petType">Jenis hewan <span aria-hidden="true">*</span></label>
+                <select id="petType" th:field="*{petType}" required
+                        th:attr="aria-invalid=${#fields.hasErrors('petType')},aria-describedby=${#fields.hasErrors('petType') ? 'petType-error' : null}">
+                    <option value="">Pilih jenis hewan</option><option value="CAT">Kucing</option><option value="DOG">Anjing</option>
+                </select>
+                <p id="petType-error" class="field-error" th:if="${#fields.hasErrors('petType')}" th:errors="*{petType}"></p>
+            </div>
+            <div class="form-field field-wide">
+                <label for="serviceId">Layanan grooming <span aria-hidden="true">*</span></label>
+                <select id="serviceId" th:field="*{serviceId}" required
+                        th:attr="aria-invalid=${#fields.hasErrors('serviceId')},aria-describedby=${#fields.hasErrors('serviceId') ? 'service-help serviceId-error' : 'service-help'}">
+                    <option value="">Pilih layanan grooming</option>
+                    <option th:each="service : ${services}" th:value="${service.id}"
+                            th:text="|${service.name} — ${service.petTypeLabel} — Rp ${#numbers.formatDecimal(service.price, 1, 'POINT', 2, 'COMMA')}|"></option>
+                </select>
+                <p id="service-help" class="form-help">Pilih layanan yang sesuai untuk kucing atau anjingmu. Harga tercantum pada pilihan layanan.</p>
+                <p class="form-help" th:if="${#lists.isEmpty(services) and errorMessage == null}">Belum ada layanan yang dapat dipesan saat ini.</p>
+                <p id="serviceId-error" class="field-error" th:if="${#fields.hasErrors('serviceId')}">Pilih layanan yang tersedia.</p>
+            </div>
+            <div class="form-field">
+                <label for="bookingDate">Tanggal grooming <span aria-hidden="true">*</span></label>
+                <input id="bookingDate" type="date" th:field="*{bookingDate}" th:min="${minDate}" required
+                       th:attr="aria-invalid=${#fields.hasErrors('bookingDate')},aria-describedby=${#fields.hasErrors('bookingDate') ? 'date-help bookingDate-error' : 'date-help'}">
+                <p id="date-help" class="form-help">Pilih tanggal pada kalender. Jam yang tersedia diperbarui otomatis.</p>
+                <p id="bookingDate-error" class="field-error" th:if="${#fields.hasErrors('bookingDate')}">Pilih tanggal yang valid, mulai hari ini dan dengan tahun maksimal 9999.</p>
+             
+            </div>
+            <div class="form-field">
+                <label for="slotCode">Jam grooming (WIB) <span aria-hidden="true">*</span></label>
+                <select id="slotCode" th:field="*{slotCode}" required
+                        th:attr="aria-invalid=${#fields.hasErrors('slotCode')},aria-describedby=${#fields.hasErrors('slotCode') ? 'slots-help slotCode-error' : 'slots-help'}">
+                    <option value="">Pilih jam grooming</option>
+                    <option th:each="slot : ${slots}" th:value="${slot.slotCode}" th:disabled="${slot.available != true}"
+                            th:text="|${slot.label} WIB${slot.available == true ? '' : ' — Tidak tersedia'}|"></option>
+                </select>
+                <p id="slots-help" class="form-help" aria-live="polite">
+                    <span th:if="${slotsDate != null}" th:text="|Jadwal diperiksa untuk ${slotsDate}. |"></span>
+                    <span th:if="${slotsDate == null}">Belum ada tanggal yang diperiksa. </span>
+                    Periksa kembali setelah mengubah tanggal. Ketersediaan diperiksa lagi saat booking dikirim.
+                </p>
+                <p id="slotCode-error" class="field-error" th:if="${#fields.hasErrors('slotCode')}" th:errors="*{slotCode}"></p>
+            </div>
+            <div class="form-field field-wide">
+                <label for="notes">Catatan (opsional)</label>
+                <textarea id="notes" th:field="*{notes}" rows="4" maxlength="1000"
+                          th:attr="aria-invalid=${#fields.hasErrors('notes')},aria-describedby=${#fields.hasErrors('notes') ? 'notes-help notes-error' : 'notes-help'}"></textarea>
+                <p id="notes-help" class="form-help">Tambahkan informasi yang perlu diperhatikan, maksimal 1.000 karakter.</p>
+                <p id="notes-error" class="field-error" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}"></p>
+            </div>
+        </div>
+        <p class="form-help submit-help" th:if="${bookingDisabled}"> Booking belum dapat dikirim. Pilih tanggal dengan jam tersedia
+		atau muat ulang formulir jika pilihan layanan belum tampil.</p>
+        <div class="booking-actions">
+            <button class="button button-primary" type="submit" name="action" value="book" th:disabled="${bookingDisabled}">Lanjut ke pembayaran</button>
+            <a class="button button-secondary" th:href="@{/grooming}">Batal</a>
+        </div>
+        <p class="form-help">Bayar penuh satu kali untuk mengonfirmasi jadwal. Slot ditahan sementara selama waktu pembayaran dan kembali tersedia jika waktu habis.</p>
+    </form>
+
+    <section class="booking-panel receipt-panel" th:if="${receipt != null}" aria-labelledby="receipt-title">
+        <div class="panel-heading"><h2 id="receipt-title">Ringkasan booking</h2></div>
+        <p class="receipt-status" role="status" th:text="${receipt.status == 'CONFIRMED' ? 'Lunas · Jadwal terkonfirmasi' : (receipt.status == 'COMPLETED' ? 'Grooming selesai' : (receipt.status == 'CANCELLED' ? 'Booking dibatalkan' : 'Menunggu pembayaran'))}"></p>
+        <dl class="receipt-grid">
+            <div class="field-wide"><dt>Nomor booking</dt><dd class="receipt-number" th:text="${receipt.bookingNumber}"></dd></div>
+            <div class="field-wide"><dt>Layanan</dt><dd th:text="${receipt.serviceName}"></dd></div>
+            <div class="field-wide"><dt>Email</dt><dd th:text="${receipt.customerEmail}"></dd></div>
+            <div><dt>Nama hewan</dt><dd th:text="${receipt.petName}"></dd></div>
+            <div><dt>Jenis hewan</dt><dd th:text="${receipt.petType == 'CAT' ? 'Kucing' : 'Anjing'}"></dd></div>
+            <div><dt>Tanggal grooming</dt><dd th:text="${receipt.bookingDate}"></dd></div>
+            <div><dt>Jam grooming</dt><dd th:text="|${receipt.slotLabel} WIB|"></dd></div>
+            <div class="field-wide"><dt>Harga layanan</dt><dd class="receipt-price" th:text="|Rp ${#numbers.formatDecimal(receipt.price, 1, 'POINT', 2, 'COMMA')}|"></dd></div>
+        </dl>
+        <div class="booking-actions">
+            <a class="button button-primary" th:href="@{/grooming}">Kembali ke layanan</a>
+            <a class="button button-secondary" th:href="@{/booking/grooming}">Booking lagi</a>
+        </div>
+    </section>
+    <div th:if="${receipt != null}"><div th:replace="~{fragments/payment :: panel(${payment}, @{/booking/grooming/{id}/payment(id=${receipt.id})}, @{/booking/grooming/{id}/payment-status(id=${receipt.id})})}"></div></div>
+</main>
+
+<footer th:replace="~{fragments/public :: footer}"></footer>
+</body>
+</html>

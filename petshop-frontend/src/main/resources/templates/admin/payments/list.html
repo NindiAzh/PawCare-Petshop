@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Riwayat pembayaran | PawCare Admin</title>
+<link rel="stylesheet" th:href="@{/css/admin.css}"><link rel="stylesheet" th:href="@{/css/unified.css}"><link rel="stylesheet" th:href="@{/css/payments.css}"></head>
+<body><a class="skip-link" href="#main">Lewati ke konten</a><header th:replace="~{fragments/admin :: header('payments', 'page')}"></header>
+<main id="main" class="page" tabindex="-1">
+<div class="page-heading"><div><h1>Riwayat pembayaran</h1><p>Pembayaran produk dan grooming dari website serta toko.</p>
+</div></div>
+<section class="notice notice-error" role="alert" th:if="${errorMessage != null}"><p th:text="${errorMessage}"></p></section>
+<section class="panel" th:if="${!loadFailed}">
+<div class="panel-header"><h2>Semua pembayaran</h2><span th:text="|${#lists.size(payments)} pembayaran|"></span></div>
+<div class="table-container" tabindex="0" role="region" aria-label="Riwayat pembayaran" th:if="${!#lists.isEmpty(payments)}">
+<table class="payment-history-table"><thead><tr><th scope="col">Pembayaran / transaksi</th><th scope="col">Pelanggan</th><th scope="col">Sumber</th><th scope="col">Metode</th><th scope="col">Jumlah</th><th scope="col">Status</th><th scope="col">Waktu dibayar</th></tr></thead>
+<tbody><tr th:each="payment : ${payments}">
+<td><a th:href="${payment.subjectType == 'BOOKING'} ? @{/admin/bookings/{id}(id=${payment.subjectId})} : @{/admin/orders/{id}(id=${payment.subjectId})}" th:text="${payment.subjectLabel}"></a><small th:text="${payment.subjectNumber}"></small><small th:text="${payment.paymentNumber}"></small></td>
+<td th:text="${payment.customerName}"></td><td th:text="${payment.sourceLabel}"></td><td th:text="${payment.methodLabel}"></td>
+<td th:text="|Rp ${#numbers.formatDecimal(payment.amount, 1, 'POINT', 2, 'COMMA')}|"></td><td th:text="${payment.statusLabel}"></td>
+<td th:text="${payment.paidAt == null ? '—' : #temporals.format(payment.paidAtWib, 'dd/MM/yyyy HH:mm') + ' WIB'}"></td>
+</tr></tbody></table></div>
+<div class="empty-state" th:if="${#lists.isEmpty(payments)}"><h3>Belum ada pembayaran</h3><p>Transaksi baru akan tampil setelah checkout atau booking dibuat.</p></div>
+</section>
+<p class="payment-caption">
+    Riwayat mencatat pembayaran QRIS dan tunai.
+    Dashboard menampilkan pemasukan berdasarkan bulan pembayaran.
+</p>
+</main></body></html>

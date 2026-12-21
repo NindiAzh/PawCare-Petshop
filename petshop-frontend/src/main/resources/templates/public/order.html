@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pesanan saya | PawCare</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/orders.css}">
+    <link rel="stylesheet" th:href="@{/css/payments.css}">
+    <script th:src="@{/js/payments.js}" defer></script>
+</head>
+<body class="site-page order-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+<header th:replace="~{fragments/public :: header('cart', 'location')}"></header>
+<main id="main" class="shell order-main" tabindex="-1">
+    <nav class="order-breadcrumb" aria-label="Lokasi halaman"><a th:href="@{/cart}">Keranjang</a><span aria-hidden="true">/</span><span aria-current="page">Pesanan</span></nav>
+    <div class="order-heading"><div><h1>Pesanan saya</h1><p th:if="${order != null}" th:text="${order.orderNumber}"></p></div>
+        <a class="button button-secondary" th:href="@{/products}">Kembali belanja</a></div>
+    <section class="order-alert order-alert-success" role="status" th:if="${successMessage != null}"><p th:text="${successMessage}"></p></section>
+    <section class="order-alert" role="alert" th:if="${errorMessage != null}"><h2>Pesanan belum dapat diproses</h2><p th:text="${errorMessage}"></p></section>
+    <div th:if="${order != null}">
+        <section class="order-panel" aria-labelledby="order-info-title">
+            <div class="order-panel-heading"><h2 id="order-info-title">Ringkasan pesanan</h2>
+                <a th:href="@{/orders/{id}(id=${order.id})}">Perbarui status</a></div>
+            <dl class="order-detail-grid">
+                <div class="order-field-wide"><dt>Nomor pesanan</dt><dd class="order-number" th:text="${order.orderNumber}"></dd></div>
+                <div><dt>Status pesanan</dt><dd><span class="order-badge" th:classappend="${'order-status-' + #strings.toLowerCase(order.status)}" th:text="${order.statusLabel}"></span></dd></div>
+                <div><dt>Pembayaran</dt><dd><span class="order-badge" th:classappend="${'order-payment-' + #strings.toLowerCase(order.paymentStatus)}" th:text="${order.paymentStatusLabel}"></span></dd></div>
+                <div><dt>Nama pelanggan</dt><dd th:text="${order.customerName}"></dd></div>
+                <div><dt>Telepon</dt><dd th:text="${order.customerPhone}"></dd></div>
+                <div><dt>Penerimaan pesanan</dt><dd th:text="${order.fulfillmentLabel}"></dd></div>
+                <div><dt>Tanggal dibuat</dt><dd th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></dd></div>
+                <div class="order-field-wide" th:if="${order.fulfillmentType == 'DELIVERY'}"><dt>Alamat pengantaran</dt><dd class="order-preline" th:text="${order.deliveryAddress}"></dd></div>
+                <div class="order-field-wide" th:if="${!#strings.isEmpty(order.notes)}"><dt>Catatan pesanan</dt><dd class="order-preline" th:text="${order.notes}"></dd></div>
+            </dl>
+            <p class="order-help" th:if="${order.status == 'READY' and order.fulfillmentType == 'PICKUP'}">Pesanan siap diambil. Tunjukkan nomor pesanan kepada admin saat pickup.</p>
+            <p class="order-help" th:if="${order.status == 'READY' and order.fulfillmentType == 'DELIVERY'}">Pesanan siap dan menunggu proses pengantaran.</p>
+            <p class="order-help" th:if="${order.status == 'SHIPPED'}">Pesanan sedang diantar ke alamat yang tercatat.</p>
+            <p class="order-help" th:if="${order.status == 'COMPLETED'}">Pesanan telah diserahkan. Terima kasih sudah berbelanja di PawCare.</p>
+            <p class="order-help" th:if="${order.status == 'CANCELLED'}">Pesanan dibatalkan. Hubungi admin jika ada informasi yang perlu diperiksa.</p>
+        </section>
+        <div class="order-grid">
+            <section class="order-panel" aria-labelledby="order-items-title">
+                <h2 id="order-items-title">Produk dipesan</h2>
+                <div class="order-table-wrap" tabindex="0" role="region" aria-label="Rincian produk pesanan">
+                    <table><thead><tr><th scope="col">Produk</th><th scope="col" class="text-right">Harga</th><th scope="col" class="text-right">Jumlah</th><th scope="col" class="text-right">Subtotal</th></tr></thead>
+                        <tbody><tr th:each="item : ${order.items}"><td th:text="${item.productName}"></td>
+                            <td class="text-right" th:text="|Rp ${#numbers.formatDecimal(item.unitPrice, 1, 'POINT', 2, 'COMMA')}|"></td>
+                            <td class="text-right" th:text="${item.quantity}"></td>
+                            <td class="text-right" th:text="|Rp ${#numbers.formatDecimal(item.subtotal, 1, 'POINT', 2, 'COMMA')}|"></td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+            <aside class="order-panel" aria-labelledby="payment-total-title">
+                <h2 id="payment-total-title">Total pesanan</h2>
+                <dl class="order-summary"><div><dt>Subtotal produk</dt><dd th:text="|Rp ${#numbers.formatDecimal(order.subtotalAmount, 1, 'POINT', 2, 'COMMA')}|"></dd></div>
+                    <div><dt>Biaya antar</dt><dd th:text="|Rp ${#numbers.formatDecimal(order.deliveryFee, 1, 'POINT', 2, 'COMMA')}|"></dd></div>
+                    <div class="order-summary-total"><dt>Total</dt><dd th:text="|Rp ${#numbers.formatDecimal(order.totalAmount, 1, 'POINT', 2, 'COMMA')}|"></dd></div></dl>
+            </aside>
+        </div>
+        <div th:replace="~{fragments/payment :: panel(${payment}, @{/orders/{id}/payment(id=${order.id})}, @{/orders/{id}/payment-status(id=${order.id})})}"></div>
+        <section class="order-panel" th:if="${payment == null}"><h2>Pembayaran</h2><p th:text="${order.paymentStatusLabel}"></p><p class="order-help">Catatan pembayaran pesanan lama dapat diperiksa melalui admin.</p></section>
+        <p class="order-help">Simpan nomor pesanan. Halaman ini tersedia pada sesi browser yang digunakan saat checkout.</p>
+    </div>
+</main>
+<footer th:replace="~{fragments/public :: footer}"></footer>
+</body>
+</html>

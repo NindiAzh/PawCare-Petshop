@@ -1,0 +1,302 @@
+.admin-booking-page .notice {
+    margin-bottom: 20px;
+}
+
+.admin-booking-page .notice > p:first-child {
+    margin-top: 0;
+}
+
+.admin-booking-page .notice .button {
+    margin-top: 14px;
+}
+
+.admin-booking-page .notice-success {
+    background: #eaf7ef;
+    border-color: #b9dcc6;
+    color: #14532d;
+}
+
+.admin-booking-page .breadcrumb {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.admin-booking-page .breadcrumb a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.admin-booking-page .panel-header {
+    flex-wrap: wrap;
+}
+
+.admin-booking-page td {
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.booking-number {
+    font-weight: 650;
+}
+
+.booking-secondary {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.booking-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.booking-row-actions a,
+.booking-text-button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.booking-text-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.booking-danger {
+    color: #9f241c;
+}
+
+.button-danger {
+    color: #fff;
+    background: #a62e24;
+}
+
+.button-danger:hover {
+    background: #82241d;
+}
+
+.booking-status-pending {
+    color: #854d0e;
+    background: #fff5d5;
+}
+
+.booking-status-confirmed {
+    color: #115e59;
+    background: #dff4ef;
+}
+
+.booking-status-completed {
+    color: #166534;
+    background: #e7f5ee;
+}
+
+.booking-status-cancelled {
+    color: #6b3e37;
+    background: #f6eae7;
+}
+
+.booking-help {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.booking-date-panel {
+    margin-bottom: 24px;
+}
+
+.booking-date-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px;
+}
+
+.booking-date-form > .booking-field {
+    flex: 1 1 280px;
+}
+
+.booking-date-form > button {
+    margin-top: 30px;
+}
+
+.booking-form {
+    padding: 24px;
+}
+
+.booking-form-grid,
+.booking-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.booking-field {
+    min-width: 0;
+}
+
+.booking-field-wide {
+    grid-column: 1 / -1;
+}
+
+.booking-field label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.booking-field input,
+.booking-field select,
+.booking-field textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #b8cbc5;
+    border-radius: 10px;
+    color: var(--text);
+    background: #fff;
+    font: inherit;
+}
+
+.booking-field textarea {
+    display: block;
+    resize: vertical;
+    min-height: 110px;
+}
+
+.booking-field input[readonly] {
+    background: #f2f7f5;
+}
+
+.booking-field [aria-invalid="true"] {
+    border-color: #b42318;
+}
+
+.booking-field-error {
+    margin: 7px 0 0;
+    color: #8c3027;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.booking-field select:focus-visible,
+.booking-field textarea:focus-visible {
+    outline: 3px solid #f59e0b;
+    outline-offset: 3px;
+}
+
+.booking-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.booking-actions form {
+    margin: 0;
+}
+
+.booking-form .booking-actions {
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+.booking-detail-grid {
+    margin: 0;
+    padding: 24px;
+}
+
+.booking-detail-grid > div {
+    min-width: 0;
+}
+
+.booking-detail-grid dt {
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.booking-detail-grid dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.booking-notes {
+    white-space: pre-wrap;
+}
+
+.booking-detail-footer {
+    padding: 24px;
+    border-top: 1px solid var(--border);
+}
+
+.booking-dialog {
+    width: min(520px, calc(100% - 32px));
+    padding: 28px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    color: var(--text);
+    background: #fff;
+    box-shadow: 0 20px 80px rgb(0 0 0 / 18%);
+}
+
+.booking-dialog::backdrop {
+    background: rgb(8 31 27 / 55%);
+}
+
+.booking-dialog p {
+    overflow-wrap: anywhere;
+}
+
+.admin-booking-page [hidden] {
+    display: none !important;
+}
+
+.admin-booking-page .button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.admin-booking-page .empty-state .button {
+    margin-top: 18px;
+}
+
+@media (max-width: 640px) {
+    .booking-form,
+    .booking-date-form,
+    .booking-detail-grid,
+    .booking-detail-footer {
+        padding: 18px;
+    }
+
+    .booking-form-grid,
+    .booking-detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .booking-date-form > button {
+        margin-top: 0;
+    }
+
+    .booking-actions > .button,
+    .booking-actions > form,
+    .booking-actions > form > .button {
+        width: 100%;
+    }
+
+    .admin-booking-page .page-heading > .button {
+        width: 100%;
+    }
+}

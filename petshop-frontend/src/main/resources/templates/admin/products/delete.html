@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hapus Produk | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+		<link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        .product-delete-page .delete-body { padding: 24px; }
+
+        .product-delete-page .product-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px 24px;
+            margin: 0 0 24px;
+        }
+
+        .product-delete-page .product-detail { min-width: 0; }
+
+        .product-delete-page .product-detail-wide {
+            grid-column: 1 / -1;
+        }
+
+        .product-delete-page .product-details dt {
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .product-delete-page .product-details dd {
+            margin: 6px 0 0;
+            overflow-wrap: anywhere;
+        }
+
+        .product-delete-page .product-name { font-size: 20px; }
+
+        .product-delete-page .price { white-space: normal; }
+
+        .product-delete-page .delete-warning {
+            background: #fff5f3;
+            border-color: #f0c5bf;
+            color: #8c3027;
+        }
+
+        .product-delete-page .delete-warning h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .product-delete-page .delete-warning a {
+            color: inherit;
+            font-weight: 650;
+        }
+
+        .product-delete-page .delete-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .product-delete-page .button-danger {
+            color: white;
+            background: #b42318;
+        }
+
+        .product-delete-page .button-danger:hover {
+            background: #912018;
+        }
+
+        @media (max-width: 640px) {
+            .product-delete-page .delete-body {
+                padding: 18px;
+            }
+
+            .product-delete-page .product-details {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .product-delete-page .delete-warning {
+                padding: 18px;
+            }
+
+            .product-delete-page .delete-actions .button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<a class="skip-link" href="#main">Lewati ke konten</a>
+
+<header class="topbar" th:replace="~{fragments/admin :: header('products', 'location')}">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin/products}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+        <span class="admin-label">Area admin</span>
+    </div>
+</header>
+
+<main id="main" class="page product-delete-page" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/admin/products}">Produk</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Hapus produk</span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1>Hapus produk</h1>
+            <p>Periksa produk sebelum mengonfirmasi penghapusan.</p>
+        </div>
+        <a class="button button-secondary"
+           th:href="@{/admin/products}">Kembali ke daftar</a>
+    </div>
+
+    <section class="panel" aria-labelledby="product-delete-title">
+        <div class="panel-header">
+            <h2 id="product-delete-title">Konfirmasi penghapusan</h2>
+        </div>
+
+        <div class="delete-body">
+            <dl class="product-details">
+                <div class="product-detail product-detail-wide">
+                    <dt>Nama produk</dt>
+                    <dd class="product-name"
+                        th:text="${product.name}"></dd>
+                </div>
+
+                <div class="product-detail">
+                    <dt>Kode produk (SKU)</dt>
+                    <dd th:text="${product.sku}"></dd>
+                </div>
+
+                <div class="product-detail">
+                    <dt>Kategori</dt>
+                    <dd th:text="${product.categoryLabel}"></dd>
+                </div>
+
+                <div class="product-detail">
+                    <dt>Untuk hewan</dt>
+                    <dd th:text="${product.petTypeLabel}"></dd>
+                </div>
+
+                <div class="product-detail">
+                    <dt>Harga</dt>
+                    <dd class="price"
+                        th:text="|Rp ${#numbers.formatDecimal(product.price, 1, 'POINT', 2, 'COMMA')}|"></dd>
+                </div>
+
+                <div class="product-detail">
+                    <dt>Stok</dt>
+                    <dd class="stock-value"
+                        th:text="${product.stock}"></dd>
+                </div>
+
+                <div class="product-detail">
+                    <dt>Status</dt>
+                    <dd>
+                        <span class="badge"
+                              th:classappend="${product.active} ? 'badge-active' : 'badge-inactive'"
+                              th:text="${product.active} ? 'Aktif' : 'Nonaktif'"></span>
+                    </dd>
+                </div>
+            </dl>
+
+            <section class="notice delete-warning"
+                     aria-labelledby="delete-warning-title">
+                <h3 id="delete-warning-title">
+                    Penghapusan bersifat permanen
+                </h3>
+
+                <p id="delete-warning-text">
+                    Produk ini akan dihapus secara permanen.
+                    Tindakan ini tidak dapat dibatalkan.
+                </p>
+
+                <p id="delete-reference-note">
+                    Jika produk sudah terkait transaksi,
+                    penghapusan mungkin ditolak.
+                    Untuk produk yang masih diperlukan dalam riwayat transaksi,
+                    nonaktifkan melalui
+                    <a th:href="@{/admin/products/edit/{id}(id=${product.id})}">Edit produk</a>.
+                </p>
+            </section>
+
+            <form class="delete-actions"
+                  th:action="@{/admin/products/delete/{id}(id=${product.id})}"
+                  method="post">
+                <button class="button button-danger"
+                        type="submit"
+                        aria-describedby="delete-warning-text delete-reference-note"
+                        th:attr="aria-label=|Hapus produk ${product.name} (SKU ${product.sku})|">
+                    Hapus produk
+                </button>
+
+                <a class="button button-secondary"
+                   th:href="@{/admin/products}">Batal</a>
+            </form>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${editMode} ? 'Edit Produk | PawCare Admin' : 'Tambah Produk | PawCare Admin'">Produk | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+		<link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        .product-form { padding: 24px; }
+        .product-form .notice { margin-bottom: 24px; }
+        .product-form .notice ul { margin: 10px 0 0; padding-left: 22px; }
+        .product-form .notice li { overflow-wrap: anywhere; }
+        .product-form .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+        }
+        .product-form .form-field { min-width: 0; }
+        .product-form .form-field-wide { grid-column: 1 / -1; }
+        .product-form label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 650;
+        }
+        .product-form input[type="text"],
+        .product-form select,
+        .product-form textarea {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 12px;
+            border: 1px solid #b8cbc5;
+            border-radius: 10px;
+            background: white;
+            color: var(--text);
+            font: inherit;
+        }
+        .product-form textarea { min-height: 120px; resize: vertical; }
+        .product-form input:focus-visible,
+        .product-form select:focus-visible,
+        .product-form textarea:focus-visible {
+            outline: 3px solid #f59e0b;
+            outline-offset: 3px;
+        }
+        .product-form [aria-invalid="true"] { border-color: #b42318; }
+        .product-form .form-help,
+        .product-form .field-error { margin: 7px 0 0; font-size: 13px; }
+        .product-form .form-help { color: var(--muted); }
+        .product-form .field-error { color: #8c3027; font-weight: 600; }
+        .product-form .status-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 46px;
+            margin: 0;
+            cursor: pointer;
+        }
+        .product-form input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            accent-color: var(--primary);
+        }
+        .product-form .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 28px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+        @media (max-width: 640px) {
+            .product-form { padding: 18px; }
+            .product-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+            .product-form .form-actions .button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<a class="skip-link" href="#main">Lewati ke konten</a>
+
+<header class="topbar" th:replace="~{fragments/admin :: header('products', 'location')}">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin/products}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+        <span class="admin-label">Area admin</span>
+    </div>
+</header>
+
+<main id="main" class="page">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/admin/products}">Produk</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page"
+              th:text="${editMode} ? 'Edit produk' : 'Tambah produk'">Tambah produk</span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1 th:text="${editMode} ? 'Edit produk' : 'Tambah produk'">Tambah produk</h1>
+            <p th:text="${editMode} ? 'Perbarui informasi produk, lalu simpan perubahan.' : 'Lengkapi informasi produk yang akan ditambahkan.'">
+                Lengkapi informasi produk yang akan ditambahkan.
+            </p>
+        </div>
+        <a class="button button-secondary"
+           th:href="@{/admin/products}">Kembali ke daftar</a>
+    </div>
+
+    <section class="panel" aria-labelledby="product-form-title">
+        <div class="panel-header">
+            <h2 id="product-form-title">Informasi produk</h2>
+            <span class="count-label">* Wajib diisi</span>
+        </div>
+
+		<form class="product-form"
+		th:action="${editMode} ? @{/admin/products/edit/{id}(id=${productId})} : @{/admin/products/add}"
+		th:object="${productForm}"
+		method="post"
+		enctype="multipart/form-data"
+		autocomplete="off"
+		novalidate>
+			  
+			  <section class="notice notice-error"
+			           role="alert"
+			           th:if="${uploadError != null}">
+			      <h2>Gambar belum dapat diunggah</h2>
+			      <p th:text="${uploadError}"></p>
+			  </section>
+
+            <section class="notice notice-error" role="alert"
+                     th:if="${!#maps.isEmpty(fieldErrors) or #fields.hasGlobalErrors()}">
+                <h2>Periksa kembali formulir</h2>
+                <ul th:if="${!#maps.isEmpty(fieldErrors)}">
+                    <li th:each="error : ${fieldErrors}">
+                        <a th:href="|#${error.key}|"
+                           th:text="${error.value}"></a>
+                    </li>
+                </ul>
+                <ul th:if="${#fields.hasGlobalErrors()}">
+                    <li th:each="message : ${#fields.globalErrors()}"
+                        th:text="${message}"></li>
+                </ul>
+                <p th:if="${#fields.hasGlobalErrors()}">
+                    <a th:href="@{/admin/products}">Periksa daftar produk</a>
+                </p>
+            </section>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="sku">Kode produk (SKU) <span aria-hidden="true">*</span></label>
+                    <input id="sku" type="text" th:field="*{sku}"
+                           maxlength="50" placeholder="Contoh: PRD-002" required
+                           th:attr="aria-invalid=${#fields.hasErrors('sku')},aria-describedby=${#fields.hasErrors('sku') ? 'sku-help sku-error' : 'sku-help'}">
+                    <p id="sku-help" class="form-help">Gunakan kode yang belum dipakai produk lain.</p>
+                    <p id="sku-error" class="field-error"
+                       th:if="${fieldErrors.containsKey('sku')}"
+                       th:text="${fieldErrors['sku']}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label for="name">Nama produk <span aria-hidden="true">*</span></label>
+                    <input id="name" type="text" th:field="*{name}"
+                           maxlength="150" placeholder="Contoh: Sampo Anjing 200 ml" required
+                           th:attr="aria-invalid=${#fields.hasErrors('name')},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}">
+                    <p id="name-error" class="field-error"
+                       th:if="${fieldErrors.containsKey('name')}"
+                       th:text="${fieldErrors['name']}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label for="category">Kategori <span aria-hidden="true">*</span></label>
+                    <select id="category" th:field="*{category}" required
+                            th:attr="aria-invalid=${#fields.hasErrors('category')},aria-describedby=${#fields.hasErrors('category') ? 'category-error' : null}">
+                        <option value="">Pilih kategori</option>
+                        <option value="FOOD">Makanan</option>
+                        <option value="SNACK">Camilan</option>
+                        <option value="CARE">Perawatan</option>
+                        <option value="ACCESSORY">Aksesori</option>
+                    </select>
+                    <p id="category-error" class="field-error"
+                       th:if="${fieldErrors.containsKey('category')}"
+                       th:text="${fieldErrors['category']}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label for="petType">Untuk hewan <span aria-hidden="true">*</span></label>
+                    <select id="petType" th:field="*{petType}" required
+                            th:attr="aria-invalid=${#fields.hasErrors('petType')},aria-describedby=${#fields.hasErrors('petType') ? 'petType-error' : null}">
+                        <option value="">Pilih jenis hewan</option>
+                        <option value="CAT">Kucing</option>
+                        <option value="DOG">Anjing</option>
+                        <option value="BOTH">Kucing &amp; Anjing</option>
+                    </select>
+                    <p id="petType-error" class="field-error"
+                       th:if="${fieldErrors.containsKey('petType')}"
+                       th:text="${fieldErrors['petType']}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label for="price">Harga (Rp) <span aria-hidden="true">*</span></label>
+                    <input id="price" type="text" inputmode="decimal"
+                           th:field="*{price}" maxlength="16" placeholder="68000" required
+                           th:attr="aria-invalid=${#fields.hasErrors('price')},aria-describedby=${#fields.hasErrors('price') ? 'price-help price-error' : 'price-help'}">
+                    <p id="price-help" class="form-help">
+                        Tanpa pemisah ribuan. Contoh: 68000 atau 68000.50.
+                    </p>
+                    <p id="price-error" class="field-error"
+                       th:if="${fieldErrors.containsKey('price')}"
+                       th:text="${fieldErrors['price']}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label for="stock">Stok <span aria-hidden="true">*</span></label>
+                    <input id="stock" type="text" inputmode="numeric"
+                           th:field="*{stock}" maxlength="10" required
+                           th:attr="aria-invalid=${#fields.hasErrors('stock')},aria-describedby=${#fields.hasErrors('stock') ? 'stock-help stock-error' : 'stock-help'}">
+                    <p id="stock-help" class="form-help"
+                       th:text="${editMode} ? 'Isi total stok yang tersedia setelah penyesuaian, minimal 0.' : 'Isi bilangan bulat, minimal 0.'">
+                        Isi bilangan bulat, minimal 0.
+                    </p>
+                    <p id="stock-error" class="field-error"
+                       th:if="${fieldErrors.containsKey('stock')}"
+                       th:text="${fieldErrors['stock']}"></p>
+                </div>
+
+                <div class="form-field form-field-wide">
+                    <label for="description">Deskripsi (opsional)</label>
+                    <textarea id="description" th:field="*{description}"
+                              rows="4" maxlength="1000"
+                              placeholder="Informasi produk, ukuran, atau petunjuk penggunaan."
+                              th:attr="aria-invalid=${#fields.hasErrors('description')},aria-describedby=${#fields.hasErrors('description') ? 'description-help description-error' : 'description-help'}"></textarea>
+                    <p id="description-help" class="form-help">Maksimal 1.000 karakter.</p>
+                    <p id="description-error" class="field-error"
+                       th:if="${fieldErrors.containsKey('description')}"
+                       th:text="${fieldErrors['description']}"></p>
+                </div>
+
+				<div class="form-field form-field-wide product-image-field"
+				     data-product-image-upload>
+
+				    <label for="imageFile">Gambar produk (opsional)</label>
+
+				    <input id="imageFile"
+				           type="file"
+				           th:field="*{imageFile}"
+				           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+				           aria-describedby="imageFile-help imageFile-error imageFile-status"
+				           th:attr="aria-invalid=${fieldErrors.containsKey('imageFile')}">
+
+				    <p id="imageFile-help"
+				       class="form-help"
+				       th:text="${editMode}
+				           ? 'JPG, JPEG, atau PNG, maksimal 5 MB. Tanpa berkas baru, gambar produk tidak berubah.'
+				           : 'JPG, JPEG, atau PNG, maksimal 5 MB. Boleh dikosongkan.'">
+				        JPG, JPEG, atau PNG, maksimal 5 MB. Boleh dikosongkan.
+				    </p>
+
+				    <p id="imageFile-error"
+				       class="field-error"
+				       role="alert"
+				       th:hidden="${!fieldErrors.containsKey('imageFile')}"
+				       th:text="${fieldErrors['imageFile']}">
+				    </p>
+
+				    <p class="form-help image-selection-note"
+				       role="status"
+				       data-image-selection-lost
+				       th:if="${imageSelectionLost == true}">
+				        Pilihan berkas tidak dapat dipertahankan saat formulir
+				        ditampilkan kembali. Pilih ulang gambar jika masih
+				        ingin mengunggahnya.
+				    </p>
+
+				    <p id="imageFile-status"
+				       class="form-help image-selection-status"
+				       aria-live="polite"
+				       aria-atomic="true"
+				       data-image-status>
+				    </p>
+
+				    <figure class="product-image-preview"
+				            data-image-preview
+				            th:hidden="${productForm.imagePreviewUrl == null}">
+
+				        <img th:src="${productForm.imagePreviewUrl != null}
+				                     ? @{${productForm.imagePreviewUrl}} : null"
+				             alt="Gambar produk saat ini"
+				             width="320"
+				             height="240"
+				             decoding="async"
+				             data-image-preview-img>
+
+				        <figcaption data-image-preview-caption>
+				            Gambar saat ini.
+				        </figcaption>
+				    </figure>
+
+				    <button class="button button-secondary image-selection-cancel"
+				            type="button"
+				            data-image-cancel
+				            hidden>
+				        Batalkan pilihan gambar
+				    </button>
+				</div>
+
+                <div class="form-field form-field-wide">
+                    <label class="status-option" for="active">
+                        <input id="active" type="checkbox" th:field="*{active}"
+                               th:attr="aria-invalid=${#fields.hasErrors('active')},aria-describedby=${#fields.hasErrors('active') ? 'active-help active-error' : 'active-help'}">
+                        <span>Produk aktif</span>
+                    </label>
+                    <p id="active-help" class="form-help">Centang untuk mengaktifkan produk.</p>
+                    <p id="active-error" class="field-error"
+                       th:if="${fieldErrors.containsKey('active')}"
+                       th:text="${fieldErrors['active']}"></p>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="button button-primary" type="submit"
+                        th:text="${editMode} ? 'Simpan perubahan' : 'Simpan produk'">Simpan produk</button>
+                <a class="button button-secondary" th:href="@{/admin/products}">Batal</a>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Dashboard | PawCare Admin</title>
+
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/payments.css}">
+    <link rel="stylesheet" th:href="@{/css/dashboard-income.css}">
+</head>
+
+<body class="dashboard-page">
+
+<a class="skip-link" href="#main">Lewati ke konten</a>
+
+<header th:replace="~{fragments/admin :: header('dashboard', 'page')}">
+</header>
+
+<main id="main" class="page" tabindex="-1">
+
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <span>Area admin</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Dashboard</span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1>Dashboard admin</h1>
+            <p th:text="|Selamat datang, ${adminName}.|"></p>
+        </div>
+    </div>
+
+    <section class="dashboard-income" aria-labelledby="income-title">
+
+        <div class="income-heading">
+
+            <div>
+                <h2 id="income-title">Pemasukan bulanan</h2>
+                <p class="income-period" th:text="${periodLabel}"></p>
+            </div>
+
+            <form class="income-filter"
+                  method="get"
+                  th:action="@{/admin}">
+
+                <div>
+                    <label for="income-month">Bulan</label>
+
+                    <select id="income-month" name="month">
+                        <option th:each="option : ${months}"
+                                th:value="${option.value}"
+                                th:text="${option.label}"
+                                th:selected="${option.value == selectedMonth}">
+                        </option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="income-year">Tahun</label>
+
+                    <select id="income-year" name="year">
+                        <option th:each="year : ${years}"
+                                th:value="${year}"
+                                th:text="${year}"
+                                th:selected="${year == selectedYear}">
+                        </option>
+                    </select>
+                </div>
+
+                <button class="button button-secondary" type="submit">
+                    Tampilkan
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="notice notice-error"
+             role="alert"
+             th:if="${summaryError != null}">
+            <p th:text="${summaryError}"></p>
+        </div>
+
+        <dl class="income-metrics" th:if="${summary != null}">
+
+            <div class="income-card">
+                <dt>Pemasukan QRIS</dt>
+                <dd th:text="|Rp ${#numbers.formatDecimal(summary.qrisAmount, 1, 'POINT', 2, 'COMMA')}|">
+                </dd>
+            </div>
+
+            <div class="income-card">
+                <dt>Pemasukan tunai</dt>
+                <dd th:text="|Rp ${#numbers.formatDecimal(summary.cashAmount, 1, 'POINT', 2, 'COMMA')}|">
+                </dd>
+            </div>
+
+            <div class="income-card income-card-total">
+                <dt>Total pemasukan</dt>
+                <dd th:text="|Rp ${#numbers.formatDecimal(summary.totalAmount, 1, 'POINT', 2, 'COMMA')}|">
+                </dd>
+            </div>
+
+        </dl>
+
+        <p class="income-caption" th:if="${summary != null}">
+            Berdasarkan tanggal pembayaran lunas pada bulan yang dipilih,
+            dalam WIB.
+        </p>
+
+        <p class="income-caption"
+           th:if="${summary != null and summary.otherAmount.signum() > 0}"
+           th:text="|Total juga mencakup Rp ${#numbers.formatDecimal(summary.otherAmount, 1, 'POINT', 2, 'COMMA')} pembayaran lama yang belum dikelompokkan sebagai QRIS atau tunai.|">
+        </p>
+
+    </section>
+
+    <p class="dashboard-intro">Pilih data yang ingin kamu kelola.</p>
+
+    <section class="dashboard-grid" aria-label="Menu pengelolaan">
+
+        <article class="panel dashboard-module">
+            <p class="module-label">Katalog</p>
+            <h2>Produk</h2>
+            <p>Perbarui informasi, harga, stok, dan status produk.</p>
+            <a class="button button-primary"
+               th:href="@{/admin/products}">
+                Kelola produk
+            </a>
+        </article>
+
+        <article class="panel dashboard-module">
+            <p class="module-label">Pelanggan</p>
+            <h2>Data pelanggan</h2>
+            <p>Kelola informasi kontak dan status pelanggan yang terdaftar.</p>
+            <a class="button button-primary"
+               th:href="@{/admin/customers}">
+                Kelola pelanggan
+            </a>
+        </article>
+
+        <article class="panel dashboard-module">
+            <p class="module-label">Grooming</p>
+            <h2>Layanan grooming</h2>
+            <p>Atur nama, harga, jenis hewan, dan status layanan grooming.</p>
+            <a class="button button-primary"
+               th:href="@{/admin/grooming-services}">
+                Kelola layanan
+            </a>
+        </article>
+
+        <article class="panel dashboard-module">
+            <p class="module-label">Transaksi</p>
+            <h2>Booking grooming</h2>
+            <p>Lihat booking pengunjung, atur jadwal, dan perbarui status layanan.</p>
+            <a class="button button-primary"
+               th:href="@{/admin/bookings}">
+                Kelola booking
+            </a>
+        </article>
+
+        <article class="panel dashboard-module">
+            <p class="module-label">Transaksi</p>
+            <h2>Pesanan produk</h2>
+            <p>Siapkan pesanan lunas dan proses pickup atau pengantaran.</p>
+            <a class="button button-primary"
+               th:href="@{/admin/orders}">
+                Kelola pesanan
+            </a>
+        </article>
+
+        <article class="panel dashboard-module">
+            <p class="module-label">Keuangan</p>
+            <h2>Riwayat pembayaran</h2>
+            <p>Periksa pembayaran website, QRIS, dan tunai yang tercatat.</p>
+            <a class="button button-primary"
+               th:href="@{/admin/payments}">
+                Lihat pembayaran
+            </a>
+        </article>
+
+        <article class="panel dashboard-module">
+            <p class="module-label">Jadwal</p>
+            <h2>Kalender grooming</h2>
+            <p>Buka atau tutup jam layanan pada tanggal yang dipilih.</p>
+            <a class="button button-primary"
+               th:href="@{/admin/grooming-schedule}">
+                Atur jadwal
+            </a>
+        </article>
+
+        <article class="panel dashboard-module">
+            <p class="module-label">Kasir</p>
+            <h2>Transaksi toko</h2>
+            <p>Catat pembelian langsung dengan pembayaran tunai atau QRIS.</p>
+            <a class="button button-primary"
+               th:href="@{/admin/orders/add}">
+                Catat transaksi
+            </a>
+        </article>
+
+    </section>
+
+</main>
+</body>
+</html>

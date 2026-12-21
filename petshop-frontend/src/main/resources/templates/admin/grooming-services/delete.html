@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hapus layanan grooming | PawCare Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+		<link rel="stylesheet" th:href="@{/css/navigation.css}">
+    <style>
+        .grooming-delete-page .topbar-inner { flex-wrap: wrap; }
+        .grooming-delete-page .admin-nav { margin-left: auto; }
+        .grooming-delete-page .admin-nav ul {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .grooming-delete-page .admin-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 650;
+            text-align: center;
+            text-decoration: none;
+        }
+        .grooming-delete-page .admin-nav a:hover { background: #edf7f3; }
+        .grooming-delete-page .admin-nav a[aria-current="location"] {
+            color: var(--primary-dark);
+            background: #e7f5ee;
+        }
+        .grooming-delete-page .breadcrumb { flex-wrap: wrap; align-items: center; }
+        .grooming-delete-page .breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; }
+        .grooming-delete-page .page-heading > .button { flex-shrink: 0; }
+        .grooming-delete-page .panel-header { flex-wrap: wrap; }
+        .grooming-delete-page .delete-body { padding: 24px; }
+        .grooming-delete-page .service-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px 24px;
+            margin: 0 0 24px;
+        }
+        .grooming-delete-page .service-detail { min-width: 0; }
+        .grooming-delete-page .service-detail-wide { grid-column: 1 / -1; }
+        .grooming-delete-page .service-details dt {
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 650;
+        }
+        .grooming-delete-page .service-details dd {
+            margin: 6px 0 0;
+            overflow-wrap: anywhere;
+        }
+        .grooming-delete-page .service-name { font-size: 20px; font-weight: 650; }
+        .grooming-delete-page .service-price { font-variant-numeric: tabular-nums; }
+        .grooming-delete-page .service-description { white-space: pre-line; }
+        .grooming-delete-page .delete-note {
+            background: #fff5f3;
+            border-color: #f0c5bf;
+            color: #8c3027;
+        }
+        .grooming-delete-page .delete-note h3 { margin: 0; font-size: 18px; }
+        .grooming-delete-page .delete-note p { overflow-wrap: anywhere; }
+        .grooming-delete-page .delete-note a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+            color: inherit;
+            font-weight: 650;
+        }
+        .grooming-delete-page .delete-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+        .grooming-delete-page .button-danger { color: white; background: #b42318; }
+        .grooming-delete-page .button-danger:hover { background: #912018; }
+        @media (max-width: 640px) {
+            .grooming-delete-page .admin-nav { order: 3; width: 100%; margin-left: 0; }
+            .grooming-delete-page .admin-nav li { flex: 1 1 auto; }
+            .grooming-delete-page .page-heading > .button { width: 100%; }
+            .grooming-delete-page .delete-body { padding: 18px; }
+            .grooming-delete-page .service-details { grid-template-columns: minmax(0, 1fr); }
+            .grooming-delete-page .delete-note { padding: 18px; }
+            .grooming-delete-page .delete-actions .button { width: 100%; }
+        }
+    </style>
+</head>
+<body class="grooming-delete-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+
+<header class="topbar" th:replace="~{fragments/admin :: header('grooming', 'page')}">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin/products}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+        <nav class="admin-nav" aria-label="Navigasi admin">
+            <ul>
+                <li><a th:href="@{/admin/products}">Produk</a></li>
+                <li><a th:href="@{/admin/customers}">Pelanggan</a></li>
+                <li><a th:href="@{/admin/grooming-services}" aria-current="location">Layanan Grooming</a></li>
+            </ul>
+        </nav>
+        <span class="admin-label">Area admin</span>
+    </div>
+</header>
+
+<main id="main" class="page" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/admin/grooming-services}">Layanan grooming</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Hapus layanan</span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1>Hapus layanan grooming</h1>
+            <p id="delete-warning-text">Periksa kembali layanan berikut sebelum menghapusnya.</p>
+        </div>
+        <a class="button button-secondary"
+           th:href="@{/admin/grooming-services}">Kembali ke daftar</a>
+    </div>
+
+    <section class="panel" aria-labelledby="grooming-delete-title">
+        <div class="panel-header">
+            <h2 id="grooming-delete-title">Konfirmasi penghapusan</h2>
+        </div>
+
+        <div class="delete-body">
+            <dl class="service-details">
+                <div class="service-detail service-detail-wide">
+                    <dt>Nama layanan</dt>
+                    <dd class="service-name" th:text="${service.name}"></dd>
+                </div>
+                <div class="service-detail">
+                    <dt>Kode layanan</dt>
+                    <dd th:text="${service.serviceCode}"></dd>
+                </div>
+                <div class="service-detail">
+                    <dt>Untuk hewan</dt>
+                    <dd th:text="${service.petTypeLabel}"></dd>
+                </div>
+                <div class="service-detail">
+                    <dt>Harga</dt>
+                    <dd class="service-price"
+                        th:text="|Rp ${#numbers.formatDecimal(service.price, 1, 'POINT', 2, 'COMMA')}|"></dd>
+                </div>
+                <div class="service-detail">
+                    <dt>Status</dt>
+                    <dd>
+                        <span class="badge"
+                              th:classappend="${service.active == true ? 'badge-active' : 'badge-inactive'}"
+                              th:text="${service.active == true ? 'Aktif' : 'Nonaktif'}"></span>
+                    </dd>
+                </div>
+                <div class="service-detail service-detail-wide">
+                    <dt>Deskripsi</dt>
+                    <dd class="service-description" th:text="${service.descriptionLabel}"></dd>
+                </div>
+            </dl>
+
+            <section class="notice delete-note" aria-labelledby="delete-note-title">
+                <h3 id="delete-note-title">Catatan penghapusan</h3>
+                <p id="delete-permanent-note">Tindakan ini menghapus layanan secara permanen.</p>
+                <p th:if="${service.active == true}">
+                    Daripada menghapus, kamu dapat menonaktifkan layanan melalui halaman
+                    <a th:href="@{/admin/grooming-services/edit/{id}(id=${service.id})}">Edit</a>.
+                </p>
+            </section>
+
+            <form class="delete-actions"
+                  th:action="@{/admin/grooming-services/delete/{id}(id=${service.id})}"
+                  method="post">
+                <button class="button button-danger" type="submit"
+                        aria-describedby="delete-warning-text delete-permanent-note"
+                        th:attr="aria-label=|Hapus layanan ${service.name} (kode ${service.serviceCode})|">Hapus layanan</button>
+                <a class="button button-secondary" th:href="@{/admin/grooming-services}">Batal</a>
+            </form>
+        </div>
+    </section>
+</main>
+</body>
+</html>

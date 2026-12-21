@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jadwal grooming | PawCare Admin</title>
+<link rel="stylesheet" th:href="@{/css/admin.css}"><link rel="stylesheet" th:href="@{/css/unified.css}"><link rel="stylesheet" th:href="@{/css/payments.css}"></head>
+<body><a class="skip-link" href="#main">Lewati ke konten</a><header th:replace="~{fragments/admin :: header('schedule', 'page')}"></header>
+<main id="main" class="page" tabindex="-1">
+<div class="page-heading"><div><h1>Jadwal grooming</h1><p>Satu booking untuk setiap tanggal dan jam. Slot yang dibayar otomatis terisi.</p></div><a class="button button-secondary" th:href="@{/admin/bookings}">Lihat booking</a></div>
+<section class="notice notice-success" role="status" th:if="${successMessage != null}"><p th:text="${successMessage}"></p></section>
+<section class="notice notice-error" role="alert" th:if="${errorMessage != null}"><p th:text="${errorMessage}"></p></section>
+<form class="schedule-form" method="get" th:action="@{/admin/grooming-schedule}"><div><label for="scheduleDate">Pilih tanggal</label><input id="scheduleDate" type="date" name="date" th:value="${selectedDate}" required></div><button class="button button-primary" type="submit">Lihat jadwal</button></form>
+<h2 th:text="|Jadwal ${#temporals.format(selectedDate, 'dd/MM/yyyy')}|"></h2>
+<section class="schedule-grid" aria-label="Jam grooming">
+<article class="schedule-card" th:each="slot : ${slots}"><h2 th:text="|${slot.label} WIB|"></h2><p th:text="${slot.reasonLabel}"></p>
+<form method="post" th:action="@{/admin/grooming-schedule}" th:if="${(slot.reason == 'AVAILABLE' or slot.reason == 'CLOSED') and !selectedDate.isBefore(todayDate)}">
+<input type="hidden" name="date" th:value="${selectedDate}"><input type="hidden" name="slotCode" th:value="${slot.slotCode}"><input type="hidden" name="closed" th:value="${!slot.closed}">
+<button class="button button-secondary" type="submit" th:text="${slot.closed ? 'Buka slot' : 'Tutup slot'}"></button></form>
+</article></section>
+<p class="payment-caption">Slot yang menunggu pembayaran ditahan sampai batas waktunya. Jika pembayaran kedaluwarsa, slot otomatis tersedia lagi. Slot terisi tidak dapat ditutup melalui pengaturan ini.</p>
+</main></body></html>

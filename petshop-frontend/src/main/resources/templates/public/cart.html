@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Keranjang | PawCare</title>
+
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+    <link rel="stylesheet" th:href="@{/css/unified.css}">
+    <link rel="stylesheet" th:href="@{/css/orders.css}">
+</head>
+
+<body class="site-page order-page">
+
+<a class="skip-link" href="#main">Lewati ke konten</a>
+
+<header th:replace="~{fragments/public :: header('cart', 'page')}"></header>
+
+<main id="main" class="shell order-main" tabindex="-1">
+
+    <nav class="order-breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/products}">Produk</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Keranjang</span>
+    </nav>
+
+    <div class="order-heading">
+        <div>
+            <h1>Keranjang belanja</h1>
+            <p>Periksa produk dan jumlah sebelum membuat pesanan.</p>
+        </div>
+
+        <a class="button button-secondary" th:href="@{/products}">
+            Lanjut belanja
+        </a>
+    </div>
+
+    <section class="order-alert order-alert-success"
+             role="status"
+             th:if="${successMessage != null}">
+        <p th:text="${successMessage}"></p>
+    </section>
+
+    <section class="order-alert"
+             role="alert"
+             th:if="${errorMessage != null}">
+        <h2>Periksa keranjang</h2>
+        <p th:text="${errorMessage}"></p>
+    </section>
+
+    <section class="order-alert"
+             role="alert"
+             th:if="${pendingCheckout}">
+        <h2>Periksa pesanan terakhir</h2>
+        <p>Hasil pembuatan pesanan perlu diperiksa sebelum keranjang diubah.</p>
+
+        <form th:action="@{/checkout/recover}" method="post">
+            <button class="button button-secondary" type="submit">
+                Periksa pesanan
+            </button>
+        </form>
+    </section>
+
+    <div class="order-grid"
+         th:if="${!loadFailed and !#lists.isEmpty(cartLines)}">
+
+        <section class="order-panel" aria-labelledby="cart-title">
+
+            <div class="order-panel-heading">
+                <h2 id="cart-title">Produk pilihanmu</h2>
+                <p th:text="|${cartCount} barang|"></p>
+            </div>
+
+            <div class="order-cart-lines">
+
+                <article class="order-cart-line"
+                         th:each="line : ${cartLines}"
+                         data-cart-line>
+
+                    <img class="order-cart-image"
+                         th:if="${line.imageUrl != null}"
+                         th:src="@{${line.imageUrl}}"
+                         th:alt="|Foto ${line.name}|"
+                         width="72"
+                         height="72"
+                         loading="lazy">
+
+                    <span class="order-cart-placeholder"
+                          th:if="${line.imageUrl == null}"
+                          aria-hidden="true">P</span>
+
+                    <div>
+                        <h3 th:text="${line.name}"></h3>
+
+                        <p class="order-muted"
+                           th:text="|SKU: ${line.sku}|"></p>
+
+                        <p th:text="|Rp ${#numbers.formatDecimal(line.unitPrice, 1, 'POINT', 2, 'COMMA')} / barang|"></p>
+
+                        <p class="order-muted"
+                           th:text="|Stok tersedia: ${line.stock}|"></p>
+
+                        <p class="order-field-error"
+                           th:if="${!line.available}">
+                            Produk atau jumlah ini belum tersedia.
+                            Ubah jumlah atau hapus dari keranjang.
+                        </p>
+
+                        <p class="order-cart-subtotal"
+                           th:text="|Rp ${#numbers.formatDecimal(line.subtotal, 1, 'POINT', 2, 'COMMA')}|"></p>
+
+                        <form th:action="@{/cart/remove}" method="post">
+                            <input type="hidden"
+                                   name="productId"
+                                   th:value="${line.productId}">
+
+                            <button class="order-text-button order-danger"
+                                    type="submit"
+                                    th:disabled="${pendingCheckout}"
+                                    th:attr="aria-label=|Hapus ${line.name} dari keranjang|">
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+
+                    <form class="order-cart-controls"
+                          th:action="@{/cart/update}"
+                          method="post">
+
+                        <input type="hidden"
+                               name="productId"
+                               th:value="${line.productId}">
+
+                        <label th:for="|quantity-${line.productId}|">
+                            Jumlah
+                        </label>
+
+                        <input th:id="|quantity-${line.productId}|"
+                               type="number"
+                               name="quantity"
+                               min="1"
+                               step="1"
+                               required
+                               th:value="${line.quantity}"
+                               th:disabled="${pendingCheckout}">
+
+                        <button class="button button-secondary"
+                                type="submit"
+                                th:disabled="${pendingCheckout}">
+                            Perbarui
+                        </button>
+                    </form>
+
+                </article>
+            </div>
+        </section>
+
+        <aside class="order-panel" aria-labelledby="cart-summary-title">
+            <h2 id="cart-summary-title">Ringkasan belanja</h2>
+
+            <dl class="order-summary">
+                <div class="order-summary-total">
+                    <dt>Subtotal</dt>
+                    <dd th:text="|Rp ${#numbers.formatDecimal(cartSubtotal, 1, 'POINT', 2, 'COMMA')}|"></dd>
+                </div>
+            </dl>
+
+            <p class="order-help">
+                Pilih ambil di toko atau antar ke alamat pada langkah checkout.
+                Stok dan harga diperiksa kembali saat pesanan dibuat.
+            </p>
+
+            <p class="order-field-error" th:if="${cartBlocked}">
+                Periksa produk yang belum tersedia sebelum melanjutkan.
+            </p>
+
+            <div class="order-actions">
+                <a class="button button-primary"
+                   th:if="${!cartBlocked and !pendingCheckout}"
+                   th:href="@{/checkout}">
+                    Lanjut checkout
+                </a>
+            </div>
+        </aside>
+    </div>
+
+    <section class="order-panel order-empty"
+             th:if="${!loadFailed and #lists.isEmpty(cartLines)}">
+        <h2>Keranjang masih kosong</h2>
+        <p>Pilih kebutuhan kesayanganmu dari katalog PawCare.</p>
+
+        <a class="button button-primary" th:href="@{/products}">
+            Lihat produk
+        </a>
+    </section>
+
+    <section class="order-panel"
+             th:if="${!#lists.isEmpty(orderHistory)}"
+             aria-labelledby="order-history-title">
+
+        <h2 id="order-history-title">Pesanan dari sesi belanja ini</h2>
+
+        <ul class="order-history">
+            <li th:each="history : ${orderHistory}">
+                <a th:href="@{/orders/{id}(id=${history.id})}"
+                   th:text="${history.orderNumber}"></a>
+            </li>
+        </ul>
+
+        <p class="order-help">
+            Akses pesanan ini tersedia selama sesi browser yang sama masih aktif.
+            Simpan nomor pesanan untuk menghubungi admin.
+        </p>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/public :: footer}"></footer>
+
+</body>
+</html>

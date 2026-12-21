@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${editMode ? 'Edit pelanggan | PawCare Admin' : 'Tambah pelanggan | PawCare Admin'}">
+        Tambah pelanggan | PawCare Admin
+    </title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+		<link rel="stylesheet" th:href="@{/css/navigation.css}">
+
+    <style>
+        .customer-form-page .topbar-inner { flex-wrap: wrap; }
+        .customer-form-page .admin-nav { margin-left: auto; }
+        .customer-form-page .admin-nav ul {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .customer-form-page .admin-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 650;
+            text-decoration: none;
+        }
+        .customer-form-page .admin-nav a:hover {
+            background: #edf7f3;
+        }
+        .customer-form-page .admin-nav a[aria-current="location"] {
+            color: var(--primary-dark);
+            background: #e7f5ee;
+        }
+        .customer-form-page .breadcrumb { flex-wrap: wrap; }
+        .customer-form-page .page-heading > .button { flex-shrink: 0; }
+        .customer-form-page .panel-header { flex-wrap: wrap; }
+        .customer-form-page .count-label { white-space: nowrap; }
+
+        .customer-form { padding: 24px; }
+        .customer-form .notice { margin-bottom: 24px; }
+        .customer-form .notice ul {
+            margin: 10px 0 0;
+            padding-left: 22px;
+        }
+        .customer-form .notice li,
+        .customer-form .notice p {
+            overflow-wrap: anywhere;
+        }
+        .customer-form .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+        }
+        .customer-form .form-field { min-width: 0; }
+        .customer-form .form-field-wide { grid-column: 1 / -1; }
+
+        .customer-form label,
+        .customer-form legend {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 650;
+        }
+
+        .customer-form input[type="text"],
+        .customer-form input[type="tel"],
+        .customer-form input[type="email"] {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 12px;
+            border: 1px solid #b8cbc5;
+            border-radius: 10px;
+            background: white;
+            color: var(--text);
+            font: inherit;
+        }
+
+        .customer-form input::placeholder {
+            color: var(--muted);
+        }
+        .customer-form [aria-invalid="true"] {
+            border-color: #b42318;
+        }
+        .customer-form .form-help,
+        .customer-form .field-error {
+            margin: 7px 0 0;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+        .customer-form .form-help {
+            color: var(--muted);
+        }
+        .customer-form .field-error {
+            color: #8c3027;
+            font-weight: 600;
+        }
+
+        .customer-form .status-field {
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+        .customer-form .status-field legend {
+            padding: 0;
+        }
+        .customer-form .status-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 46px;
+            margin: 0;
+            cursor: pointer;
+        }
+        .customer-form input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            margin: 0;
+            accent-color: var(--primary);
+        }
+
+        .customer-form .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 28px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        @media (max-width: 640px) {
+            .customer-form-page .admin-nav {
+                order: 3;
+                width: 100%;
+                margin-left: 0;
+            }
+            .customer-form-page .admin-nav li { flex: 1; }
+            .customer-form-page .page-heading > .button {
+                width: 100%;
+            }
+            .customer-form { padding: 18px; }
+            .customer-form .form-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .customer-form .form-actions .button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body class="customer-form-page">
+<a class="skip-link" href="#main">Lewati ke konten</a>
+
+<header class="topbar" th:replace="~{fragments/admin :: header('customers', 'page')}">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin/products}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span>PawCare<span class="brand-subtitle">PETSHOP</span></span>
+        </a>
+
+        <nav class="admin-nav" aria-label="Navigasi admin">
+            <ul>
+                <li>
+                    <a th:href="@{/admin/products}">Produk</a>
+                </li>
+                <li>
+                    <a th:href="@{/admin/customers}"
+                       aria-current="location">Pelanggan</a>
+                </li>
+            </ul>
+        </nav>
+
+        <span class="admin-label">Area admin</span>
+    </div>
+</header>
+
+<main id="main" class="page" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Lokasi halaman">
+        <a th:href="@{/admin/customers}">Pelanggan</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page"
+              th:text="${editMode ? 'Edit pelanggan' : 'Tambah pelanggan'}">
+            Tambah pelanggan
+        </span>
+    </nav>
+
+    <div class="page-heading">
+        <div>
+            <h1 th:text="${editMode ? 'Edit pelanggan' : 'Tambah pelanggan'}">
+                Tambah pelanggan
+            </h1>
+
+            <p th:text="${editMode ? 'Perbarui informasi kontak dan status pelanggan.' : 'Lengkapi informasi kontak pelanggan yang akan ditambahkan.'}">
+                Lengkapi informasi kontak pelanggan yang akan ditambahkan.
+            </p>
+        </div>
+
+        <a class="button button-secondary"
+           th:href="@{/admin/customers}">Kembali ke daftar</a>
+    </div>
+
+    <section class="panel" aria-labelledby="customer-form-title">
+        <div class="panel-header">
+            <h2 id="customer-form-title">Informasi pelanggan</h2>
+            <span class="count-label">* Wajib diisi</span>
+        </div>
+
+        <form class="customer-form"
+              th:action="${editMode} ? @{/admin/customers/edit/{id}(id=${customerId})} : @{/admin/customers/add}"
+              th:object="${customerForm}"
+              method="post"
+              novalidate>
+
+            <section class="notice notice-error"
+                     role="alert"
+                     aria-labelledby="customer-form-error-title"
+                     th:if="${!#maps.isEmpty(fieldErrors) or #fields.hasGlobalErrors()}">
+
+                <h2 id="customer-form-error-title">Periksa kembali formulir</h2>
+
+                <ul th:if="${!#maps.isEmpty(fieldErrors)}">
+                    <li th:each="error : ${fieldErrors}">
+                        <a th:href="|#${error.key}|"
+                           th:text="${error.value}"></a>
+                    </li>
+                </ul>
+
+                <ul th:if="${#fields.hasGlobalErrors()}">
+                    <li th:each="message : ${#fields.globalErrors()}"
+                        th:text="${message}"></li>
+                </ul>
+
+                <p th:if="${#fields.hasGlobalErrors()}">
+                    <a th:href="@{/admin/customers}">
+                        Periksa daftar pelanggan
+                    </a>
+                </p>
+            </section>
+
+            <div class="form-grid">
+                <div class="form-field form-field-wide">
+                    <label for="name">
+                        Nama pelanggan <span aria-hidden="true">*</span>
+                    </label>
+
+                    <input id="name"
+                           type="text"
+                           th:field="*{name}"
+                           autocomplete="name"
+                           maxlength="150"
+                           required
+                           th:attr="aria-invalid=${fieldErrors.containsKey('name')},aria-describedby=${fieldErrors.containsKey('name') ? 'name-error' : null}">
+
+                    <p id="name-error"
+                       class="field-error"
+                       th:if="${fieldErrors.containsKey('name')}"
+                       th:text="${fieldErrors['name']}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label for="phone">
+                        Nomor telepon <span aria-hidden="true">*</span>
+                    </label>
+
+                    <input id="phone"
+                           type="tel"
+                           th:field="*{phone}"
+                           inputmode="numeric"
+                           autocomplete="tel"
+                           pattern="[0-9]+"
+                           maxlength="20"
+                           placeholder="081234567890"
+                           required
+                           th:attr="aria-invalid=${fieldErrors.containsKey('phone')},aria-describedby=${fieldErrors.containsKey('phone') ? 'phone-help phone-error' : 'phone-help'}">
+
+                    <p id="phone-help" class="form-help">
+                        Gunakan angka tanpa spasi, misalnya 081234567890
+                        atau 6281234567890.
+                    </p>
+
+                    <p id="phone-error"
+                       class="field-error"
+                       th:if="${fieldErrors.containsKey('phone')}"
+                       th:text="${fieldErrors['phone']}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label for="email">Email (opsional)</label>
+
+                    <input id="email"
+                           type="email"
+                           th:field="*{email}"
+                           autocomplete="email"
+                           maxlength="150"
+                           placeholder="nama@contoh.com"
+                           th:attr="aria-invalid=${fieldErrors.containsKey('email')},aria-describedby=${fieldErrors.containsKey('email') ? 'email-help email-error' : 'email-help'}">
+
+                    <p id="email-help" class="form-help">
+                        Boleh dikosongkan jika email belum tersedia.
+                    </p>
+
+                    <p id="email-error"
+                       class="field-error"
+                       th:if="${fieldErrors.containsKey('email')}"
+                       th:text="${fieldErrors['email']}"></p>
+                </div>
+
+                <fieldset class="form-field form-field-wide status-field">
+                    <legend>Status pelanggan</legend>
+
+                    <label class="status-option" for="active">
+                        <input id="active"
+                               type="checkbox"
+                               th:field="*{active}"
+                               th:attr="aria-invalid=${fieldErrors.containsKey('active')},aria-describedby=${fieldErrors.containsKey('active') ? 'active-help active-error' : 'active-help'}">
+
+                        <span>Aktif</span>
+                    </label>
+
+                    <p id="active-help" class="form-help">
+                        Centang jika pelanggan berstatus aktif.
+                    </p>
+
+                    <p id="active-error"
+                       class="field-error"
+                       th:if="${fieldErrors.containsKey('active')}"
+                       th:text="${fieldErrors['active']}"></p>
+                </fieldset>
+            </div>
+
+            <div class="form-actions">
+                <button class="button button-primary"
+                        type="submit"
+                        th:text="${editMode ? 'Simpan perubahan' : 'Simpan pelanggan'}">
+                    Simpan pelanggan
+                </button>
+
+                <a class="button button-secondary"
+                   th:href="@{/admin/customers}">Batal</a>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

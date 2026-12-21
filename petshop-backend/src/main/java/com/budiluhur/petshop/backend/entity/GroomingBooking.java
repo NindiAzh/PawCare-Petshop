@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import com.budiluhur.petshop.backend.model.BookingStatus;
 import com.budiluhur.petshop.backend.model.GroomingSlot;
 import com.budiluhur.petshop.backend.model.PetType;
+import com.budiluhur.petshop.backend.model.PaymentStatus;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,6 +37,10 @@ import jakarta.persistence.UniqueConstraint;
         @UniqueConstraint(
             name = "uk_grooming_bookings_active_slot",
             columnNames = "active_slot_key"
+        ),
+        @UniqueConstraint(
+            name = "uk_grooming_bookings_public_token",
+            columnNames = "public_token_hash"
         )
     }
 )
@@ -111,6 +116,28 @@ public class GroomingBooking {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    @Column(name = "customer_email_snapshot", length = 150)
+    private String customerEmailSnapshot;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", length = 30)
+    private PaymentStatus paymentStatus = PaymentStatus.NOT_RECORDED;
+
+    @Column(name = "payment_expires_at")
+    private LocalDateTime paymentExpiresAt;
+
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
+    @Column(name = "public_token_hash", length = 64)
+    private String publicTokenHash;
+
+    @Column(name = "request_fingerprint", length = 64)
+    private String requestFingerprint;
+
+    @Column(name = "deleted")
+    private Boolean deleted = false;
+
     public GroomingBooking() {
     }
 
@@ -150,7 +177,7 @@ public class GroomingBooking {
             );
         }
 
-        activeSlotKey = status == BookingStatus.CANCELLED
+        activeSlotKey = status == BookingStatus.CANCELLED || Boolean.TRUE.equals(deleted)
             ? null
             : bookingDate + "_" + slotCode;
     }
@@ -286,4 +313,18 @@ public class GroomingBooking {
     public void setCompletedAt(LocalDateTime completedAt) {
         this.completedAt = completedAt;
     }
+    public String getCustomerEmailSnapshot() { return customerEmailSnapshot; }
+    public void setCustomerEmailSnapshot(String value) { customerEmailSnapshot = value; }
+    public PaymentStatus getPaymentStatus() { return paymentStatus == null ? PaymentStatus.NOT_RECORDED : paymentStatus; }
+    public void setPaymentStatus(PaymentStatus value) { paymentStatus = value; }
+    public LocalDateTime getPaymentExpiresAt() { return paymentExpiresAt; }
+    public void setPaymentExpiresAt(LocalDateTime value) { paymentExpiresAt = value; }
+    public LocalDateTime getPaidAt() { return paidAt; }
+    public void setPaidAt(LocalDateTime value) { paidAt = value; }
+    public String getPublicTokenHash() { return publicTokenHash; }
+    public void setPublicTokenHash(String value) { publicTokenHash = value; }
+    public String getRequestFingerprint() { return requestFingerprint; }
+    public void setRequestFingerprint(String value) { requestFingerprint = value; }
+    public boolean isDeleted() { return Boolean.TRUE.equals(deleted); }
+    public void setDeleted(boolean value) { deleted = value; }
 }

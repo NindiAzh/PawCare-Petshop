@@ -16,10 +16,15 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.budiluhur.petshop.backend.dto.PaymentResponse;
+import com.budiluhur.petshop.backend.entity.PaymentTransaction;
 import com.budiluhur.petshop.backend.dto.SalesOrderItemRequest;
 import com.budiluhur.petshop.backend.dto.SalesOrderRequest;
 import com.budiluhur.petshop.backend.dto.SalesOrderResponse;
 import com.budiluhur.petshop.backend.dto.SalesOrderStatusRequest;
+import com.budiluhur.petshop.backend.dto.OrderPaymentReviewRequest;
+import com.budiluhur.petshop.backend.model.FulfillmentType;
+import com.budiluhur.petshop.backend.model.PaymentStatus;
 import com.budiluhur.petshop.backend.entity.Customer;
 import com.budiluhur.petshop.backend.entity.Product;
 import com.budiluhur.petshop.backend.entity.SalesOrder;
@@ -30,6 +35,10 @@ import com.budiluhur.petshop.backend.repository.CustomerRepository;
 import com.budiluhur.petshop.backend.repository.ProductRepository;
 import com.budiluhur.petshop.backend.repository.SalesOrderItemRepository;
 import com.budiluhur.petshop.backend.repository.SalesOrderRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 
 @Service
 @Transactional(readOnly = true)
@@ -42,37 +51,69 @@ public class SalesOrderService {
     private final SalesOrderItemRepository salesOrderItemRepository;
     private final CustomerRepository customerRepository;
     private final ProductRepository productRepository;
+    private final OrderPolicy orderPolicy;
+    private final PaymentLedgerService ledger;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public SalesOrderService(
             SalesOrderRepository salesOrderRepository,
             SalesOrderItemRepository salesOrderItemRepository,
             CustomerRepository customerRepository,
-            ProductRepository productRepository) {
+            ProductRepository productRepository,
+            OrderPolicy orderPolicy,
+            PaymentLedgerService ledger) {
 
         this.salesOrderRepository = salesOrderRepository;
         this.salesOrderItemRepository = salesOrderItemRepository;
         this.customerRepository = customerRepository;
         this.productRepository = productRepository;
+        this.orderPolicy = orderPolicy;
+        this.ledger = ledger;
     }
 
     public List<SalesOrderResponse> getAllOrders() {
         return salesOrderRepository
             .findAll(Sort.by(Sort.Direction.DESC, "id"))
             .stream()
+            .filter(order -> !order.isDeleted())
             .map(this::toResponse)
             .toList();
     }
 
+    @Transactional
     public SalesOrderResponse getOrderById(Long id) {
-        SalesOrder order = findOrder(id);
-
+        SalesOrder order = findOrderForUpdate(id);
+        PaymentTransaction payment = ledger.findLocked("ORDER", id).orElse(null);
+        if (payment != null) expireIfDue(order, payment);
         return toResponse(order);
     }
 
     @Transactional
-    public SalesOrderResponse addOrder(
-            SalesOrderRequest request) {
+    public SalesOrderResponse addOrder(SalesOrderRequest request) {
+        return createOrder(request, "OFFLINE", true);
+    }
 
+    @Transactional
+    public SalesOrderResponse addOnlineOrder(SalesOrderRequest request) {
+        return createOrder(request, "ONLINE", true);
+    }
+
+    @Transactional
+    public SalesOrderResponse addOfflineCashOrder(SalesOrderRequest request, BigDecimal cashReceived) {
+        SalesOrderResponse created = createOrder(request, "OFFLINE", false);
+        SalesOrder order = findOrderForUpdate(created.id());
+        PaymentTransaction payment = ledger.recordCash("ORDER", order.getId(), order.getOrderNumber(),
+                order.getCustomerNameSnapshot(), order.getTotalAmount(), cashReceived);
+        applyPaid(order, payment);
+        order.setStatus(OrderStatus.COMPLETED);
+        order.setCompletedAt(payment.getPaidAt());
+        salesOrderRepository.saveAndFlush(order);
+        return toResponse(order);
+    }
+
+    private SalesOrderResponse createOrder(SalesOrderRequest request, String channel, boolean createQr) {
         Map<Long, Integer> quantities =
                 validateAndPrepareItems(request);
 
@@ -92,6 +133,10 @@ public class SalesOrderService {
         order.setCustomerPhoneSnapshot(customer.getPhone());
         order.setStatus(OrderStatus.PENDING);
         order.setNotes(trimOptional(request.notes()));
+        order.setPaymentStatus(PaymentStatus.UNPAID);
+        order.setSalesChannel(channel);
+        order.setPaymentMethod("QRIS_MOCK");
+        configureFulfillment(order, request, false);
 
         List<SalesOrderItem> items = new ArrayList<>();
 
@@ -151,7 +196,7 @@ public class SalesOrderService {
             items.add(item);
         }
 
-        order.setTotalAmount(totalAmount);
+        order.setTotalAmount(withDeliveryFee(totalAmount, order.getDeliveryFee()));
 
         // Seluruh produk sudah diperiksa sebelum stok diubah.
         for (SalesOrderItem item : items) {
@@ -168,10 +213,13 @@ public class SalesOrderService {
         List<SalesOrderItem> savedItems =
                 salesOrderItemRepository.saveAllAndFlush(items);
 
-        return SalesOrderResponse.from(
-            savedOrder,
-            savedItems
-        );
+        if (createQr) {
+            PaymentTransaction payment = ledger.createPending("ORDER", savedOrder.getId(),
+                    savedOrder.getOrderNumber(), savedOrder.getCustomerNameSnapshot(),
+                    savedOrder.getTotalAmount(), channel, ledger.defaultDeadline());
+            savedOrder.setPaymentReference(payment.getPaymentNumber());
+        }
+        return SalesOrderResponse.from(savedOrder, savedItems);
     }
 
     @Transactional
@@ -184,11 +232,24 @@ public class SalesOrderService {
 
         // Kunci pesanan sebelum membaca status dan rincian lama.
         SalesOrder order = findOrderForUpdate(id);
+        PaymentTransaction payment = ledger.findLocked("ORDER", id).orElse(null);
+        if (payment != null && ledger.isDue(payment)) {
+            expireIfDue(order, payment);
+            return toResponse(order);
+        }
 
-        if (order.getStatus() != OrderStatus.PENDING) {
+        if (order.getStatus() != OrderStatus.PENDING
+                || order.getPaymentStatus() != PaymentStatus.UNPAID) {
             throw new ServiceException(
-                "Hanya pesanan berstatus PENDING yang dapat diubah."
+                "Hanya pesanan PENDING dengan pembayaran UNPAID yang dapat diubah."
             );
+        }
+
+        if (order.getPublicTokenHash() != null
+                && !"OFFLINE".equals(order.getSalesChannel())
+                && !request.customerId().equals(order.getCustomer().getId())) {
+            throw new ServiceException("Pelanggan pada checkout pengunjung tidak dapat diganti. "
+                    + "Batalkan pesanan yang belum dibayar, lalu buat transaksi baru untuk pelanggan lain.");
         }
 
         List<SalesOrderItem> oldItems =
@@ -372,8 +433,13 @@ public class SalesOrderService {
             order.setCustomerPhoneSnapshot(replacementCustomer.getPhone());
         }
 
+        configureFulfillment(order, request, true);
         order.setNotes(trimOptional(request.notes()));
-        order.setTotalAmount(totalAmount);
+        order.setTotalAmount(withDeliveryFee(totalAmount, order.getDeliveryFee()));
+        if (payment != null) {
+            ledger.updatePending(payment, order.getTotalAmount(), order.getCustomerNameSnapshot());
+            order.setPaymentReference(payment.getPaymentNumber());
+        }
         order.markUpdated();
 
         // Hapus hanya item yang hilang; item yang tetap ada tidak dibuat ulang.
@@ -398,6 +464,11 @@ public class SalesOrderService {
 
         // Kunci pesanan sebelum membaca dan mengubah statusnya.
         SalesOrder order = findOrderForUpdate(id);
+        PaymentTransaction payment = ledger.findLocked("ORDER", id).orElse(null);
+        if (payment != null && ledger.isDue(payment)) {
+            expireIfDue(order, payment);
+            return toResponse(order);
+        }
 
         OrderStatus currentStatus = order.getStatus();
         OrderStatus targetStatus = request.status();
@@ -414,16 +485,25 @@ public class SalesOrderService {
         }
 
         boolean allowed = switch (currentStatus) {
-            case PENDING ->
-                targetStatus == OrderStatus.READY
-                || targetStatus == OrderStatus.CANCELLED;
-
-            case READY ->
-                targetStatus == OrderStatus.COMPLETED
-                || targetStatus == OrderStatus.CANCELLED;
-
+            case PENDING -> targetStatus == OrderStatus.READY
+                    || targetStatus == OrderStatus.CANCELLED;
+            case READY -> targetStatus == OrderStatus.CANCELLED
+                    || (order.getFulfillmentType() == FulfillmentType.PICKUP
+                        && targetStatus == OrderStatus.COMPLETED)
+                    || (order.getFulfillmentType() == FulfillmentType.DELIVERY
+                        && targetStatus == OrderStatus.SHIPPED);
+            case SHIPPED -> targetStatus == OrderStatus.COMPLETED;
             case COMPLETED, CANCELLED -> false;
         };
+
+        if (targetStatus == OrderStatus.CANCELLED) {
+            requireUnpaid(order);
+        } else if (order.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new ServiceException("Pembayaran harus diverifikasi lunas sebelum pesanan diproses.");
+        }
+        if (targetStatus == OrderStatus.READY && order.getFulfillmentType() == null) {
+            throw new ServiceException("Metode pengambilan pesanan belum tercatat.");
+        }
 
         if (!allowed) {
             throw new ServiceException(
@@ -435,6 +515,8 @@ public class SalesOrderService {
 
         if (targetStatus == OrderStatus.CANCELLED) {
             restoreOrderStock(order);
+            if (payment != null) ledger.markCancelled(payment);
+            order.setPaymentStatus(PaymentStatus.CANCELLED);
         }
 
         if (targetStatus == OrderStatus.COMPLETED) {
@@ -457,9 +539,13 @@ public class SalesOrderService {
     public void deleteOrder(Long id) {
         // Kunci pesanan agar delete, update, dan cancel tidak berjalan bersamaan.
         SalesOrder order = findOrderForUpdate(id);
+        PaymentTransaction payment = ledger.findLocked("ORDER", id).orElse(null);
+        if (payment != null) expireIfDue(order, payment);
         OrderStatus currentStatus = order.getStatus();
 
-        if (currentStatus == OrderStatus.READY) {
+        requireUnpaid(order);
+
+        if (currentStatus == OrderStatus.READY || currentStatus == OrderStatus.SHIPPED) {
             throw new ServiceException(
                 "Pesanan berstatus READY harus dibatalkan "
                 + "terlebih dahulu sebelum dihapus."
@@ -488,12 +574,18 @@ public class SalesOrderService {
             restoreOrderStock(order);
         }
 
+        if (payment != null) ledger.markCancelled(payment);
+        order.setStatus(OrderStatus.CANCELLED);
+        if (order.getPaymentStatus() != PaymentStatus.EXPIRED) order.setPaymentStatus(PaymentStatus.CANCELLED);
+
         // Hapus rincian sebelum header agar relasi foreign key tetap valid.
         salesOrderItemRepository.deleteAll(items);
         salesOrderItemRepository.flush();
 
-        salesOrderRepository.delete(order);
-        salesOrderRepository.flush();
+        // Soft-delete header menjaga token checkout tetap unik pada retry.
+        order.setDeleted(true);
+        order.markUpdated();
+        salesOrderRepository.saveAndFlush(order);
     }
 
     private Map<Long, Integer> validateAndPrepareItems(
@@ -626,6 +718,7 @@ public class SalesOrderService {
         }
 
         return salesOrderRepository.findById(id)
+            .filter(order -> !order.isDeleted())
             .orElseThrow(() -> new ServiceException(
                 "Pesanan dengan ID " + id
                 + " tidak ditemukan."
@@ -639,11 +732,17 @@ public class SalesOrderService {
             );
         }
 
-        return salesOrderRepository.findByIdForUpdate(id)
+        SalesOrder order = salesOrderRepository.findByIdForUpdate(id)
+            .filter(candidate -> !candidate.isDeleted())
             .orElseThrow(() -> new ServiceException(
                 "Pesanan dengan ID " + id
                 + " tidak ditemukan."
             ));
+        // OSIV dapat membawa entity yang dibaca sebelum transaksi ini mendapat lock.
+        // Refresh setelah lock memastikan status yang digunakan adalah status terbaru.
+        entityManager.refresh(order, LockModeType.PESSIMISTIC_WRITE);
+        if (order.isDeleted()) throw new ServiceException("Pesanan tidak ditemukan.");
+        return order;
     }
 
     private void restoreOrderStock(SalesOrder order) {
@@ -753,6 +852,212 @@ public class SalesOrderService {
         return SalesOrderResponse.from(order, items);
     }
 
+    @Transactional
+    public SalesOrderResponse confirmPayment(Long id, String reference) {
+        SalesOrder order = findOrderForUpdate(id);
+        if (ledger.findLocked("ORDER", id).isPresent()) {
+            throw new ServiceException("Gunakan halaman QR pembayaran untuk transaksi ini.");
+        }
+        String cleanReference = reference == null ? "" : reference.trim();
+        if (cleanReference.length() < 3 || cleanReference.length() > 100) {
+            throw new ServiceException("Referensi pembayaran harus 3-100 karakter.");
+        }
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new ServiceException("Pesanan dibatalkan tidak menerima konfirmasi pembayaran.");
+        }
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            return toResponse(order);
+        }
+        if (order.getPaymentStatus() == PaymentStatus.PENDING_VERIFICATION) {
+            if (!cleanReference.equals(order.getPaymentReference())) {
+                throw new ServiceException("Konfirmasi sebelumnya sedang diperiksa admin.");
+            }
+            return toResponse(order);
+        }
+        order.setPaymentReference(cleanReference);
+        order.setPaymentStatus(PaymentStatus.PENDING_VERIFICATION);
+        order.setPaymentReviewNote(null);
+        order.markUpdated();
+        return toResponse(salesOrderRepository.saveAndFlush(order));
+    }
+
+    @Transactional
+    public SalesOrderResponse reviewPayment(Long id, OrderPaymentReviewRequest request) {
+        if (request == null || request.approved() == null) {
+            throw new ServiceException("Hasil verifikasi wajib dipilih.");
+        }
+        String note = request.verificationNote() == null ? "" : request.verificationNote().trim();
+        if (note.length() < 3 || note.length() > 500) {
+            throw new ServiceException("Catatan verifikasi harus 3-500 karakter.");
+        }
+        SalesOrder order = findOrderForUpdate(id);
+        PaymentTransaction managed = ledger.findLocked("ORDER", id).orElse(null);
+        if (managed != null && !"LEGACY_MANUAL".equals(managed.getMethod())) {
+            throw new ServiceException("Pembayaran ini diproses melalui QR atau kasir; verifikasi manual tidak tersedia.");
+        }
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new ServiceException("Pembayaran pesanan dibatalkan tidak dapat diubah.");
+        }
+        boolean fulfillmentCompleted = completeLegacyFulfillment(order, request);
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            if (request.approved()) {
+                if (fulfillmentCompleted) {
+                    order.markUpdated();
+                    salesOrderRepository.saveAndFlush(order);
+                }
+                return toResponse(order);
+            }
+            throw new ServiceException("Pembayaran lunas tidak dapat dibatalkan tanpa alur pengembalian dana.");
+        }
+        order.setPaymentReviewNote(note);
+        order.setPaymentStatus(request.approved() ? PaymentStatus.PAID : PaymentStatus.UNPAID);
+        order.setPaidAt(request.approved() ? ledger.now() : null);
+        if (request.approved()) {
+            PaymentTransaction payment = ledger.recordLegacyPaid("ORDER", order.getId(),
+                    order.getOrderNumber(), order.getCustomerNameSnapshot(), order.getTotalAmount(), order.getPaidAt());
+            order.setPaymentMethod(payment.getMethod());
+            order.setPaymentReference(payment.getPaymentNumber());
+        }
+        order.markUpdated();
+        return toResponse(salesOrderRepository.saveAndFlush(order));
+    }
+
+    private boolean completeLegacyFulfillment(
+            SalesOrder order, OrderPaymentReviewRequest request) {
+        boolean active = order.getStatus() == OrderStatus.PENDING
+                || order.getStatus() == OrderStatus.READY
+                || order.getStatus() == OrderStatus.SHIPPED;
+        if (!request.approved() || order.getFulfillmentType() != null || !active) {
+            return false;
+        }
+        FulfillmentType type = request.fulfillmentType();
+        if (type == null) {
+            throw new ServiceException("Metode pengambilan pesanan lama belum tercatat. "
+                    + "Pilih ambil di toko atau diantar sebelum memverifikasi pembayaran.");
+        }
+        if (order.getStatus() == OrderStatus.SHIPPED && type != FulfillmentType.DELIVERY) {
+            throw new ServiceException("Pesanan yang sudah dikirim harus menggunakan metode diantar.");
+        }
+        String address = type == FulfillmentType.DELIVERY
+                ? orderPolicy.deliveryAddress(request.deliveryAddress()) : null;
+        order.setFulfillmentType(type);
+        order.setDeliveryAddress(address);
+        // Lengkapi metadata lama tanpa menghitung ulang total, ongkir, stok, atau paidAt.
+        return true;
+    }
+
+    private void requireUnpaid(SalesOrder order) {
+        if (order.getPaymentStatus() != PaymentStatus.UNPAID
+                && order.getPaymentStatus() != PaymentStatus.EXPIRED
+                && order.getPaymentStatus() != PaymentStatus.CANCELLED) {
+            throw new ServiceException("Pesanan hanya dapat dibatalkan atau dihapus saat belum dibayar. "
+                    + "Pembayaran lunas memerlukan alur pengembalian dana.");
+        }
+    }
+
+    private void configureFulfillment(SalesOrder order, SalesOrderRequest request, boolean updating) {
+        FulfillmentType type = request.fulfillmentType() == null
+                ? FulfillmentType.PICKUP : request.fulfillmentType();
+        String address = type == FulfillmentType.DELIVERY
+                ? orderPolicy.deliveryAddress(request.deliveryAddress()) : null;
+        BigDecimal fee = type == FulfillmentType.PICKUP ? new BigDecimal("0.00")
+                : updating && order.getFulfillmentType() == FulfillmentType.DELIVERY
+                    ? order.getDeliveryFee() : orderPolicy.deliveryFee();
+        order.setFulfillmentType(type);
+        order.setDeliveryAddress(address);
+        order.setDeliveryFee(fee);
+    }
+
+    private BigDecimal withDeliveryFee(BigDecimal subtotal, BigDecimal fee) {
+        BigDecimal total = subtotal.add(fee);
+        if (total.compareTo(MAX_ORDER_AMOUNT) > 0) {
+            throw new ServiceException("Total pesanan beserta ongkir melebihi batas nilai transaksi.");
+        }
+        return total.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+
+    @Transactional
+    public PaymentResponse paymentForAdmin(Long id) {
+        SalesOrder order = findOrderForUpdate(id);
+        PaymentTransaction payment = ensurePayment(order);
+        expireIfDue(order, payment);
+        return ledger.response(payment, true);
+    }
+
+    @Transactional
+    public PaymentResponse payMock(Long id, String paymentNumber) {
+        SalesOrder order = findOrderForUpdate(id);
+        PaymentTransaction payment = ensurePayment(order);
+        expireIfDue(order, payment);
+        if ("EXPIRED".equals(payment.getStatus()) || "CANCELLED".equals(payment.getStatus())) {
+            return ledger.response(payment, false);
+        }
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            ledger.markCancelled(payment);
+            return ledger.response(payment, false);
+        }
+        if (payment.getAmount().compareTo(order.getTotalAmount()) != 0) {
+            throw new ServiceException("Total pembayaran tidak sesuai pesanan. Muat ulang transaksi.");
+        }
+        if (!ledger.markPaid(payment, paymentNumber)) {
+            expireIfDue(order, payment);
+            return ledger.response(payment, false);
+        }
+        applyPaid(order, payment);
+        salesOrderRepository.saveAndFlush(order);
+        return ledger.response(payment, false);
+    }
+
+    @Transactional
+    public PaymentResponse expirePayment(Long id) {
+        // Header yang dihapus tetap ada untuk melindungi idempotensi checkout.
+        SalesOrder order = salesOrderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ServiceException("Pesanan tidak ditemukan."));
+        entityManager.refresh(order, LockModeType.PESSIMISTIC_WRITE);
+        PaymentTransaction payment = ledger.requireLocked("ORDER", id);
+        expireIfDue(order, payment);
+        return ledger.response(payment, false);
+    }
+
+    private PaymentTransaction ensurePayment(SalesOrder order) {
+        PaymentTransaction payment = ledger.findLocked("ORDER", order.getId()).orElse(null);
+        if (payment != null) return payment;
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            return ledger.recordLegacyPaid("ORDER", order.getId(), order.getOrderNumber(),
+                    order.getCustomerNameSnapshot(), order.getTotalAmount(), order.getPaidAt());
+        }
+        if (order.getStatus() == OrderStatus.PENDING && order.getPaymentStatus() == PaymentStatus.UNPAID) {
+            payment = ledger.createPending("ORDER", order.getId(), order.getOrderNumber(),
+                    order.getCustomerNameSnapshot(), order.getTotalAmount(), order.getSalesChannel(), ledger.defaultDeadline());
+            order.setPaymentMethod("QRIS_MOCK"); order.setPaymentReference(payment.getPaymentNumber());
+            return payment;
+        }
+        throw new ServiceException("Pembayaran transaksi lama belum tersedia untuk proses QR.");
+    }
+
+    private void expireIfDue(SalesOrder order, PaymentTransaction payment) {
+        if (!ledger.isDue(payment)) return;
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new ServiceException("Status pembayaran perlu diperiksa admin.");
+        }
+        if (!order.isDeleted() && order.getStatus() == OrderStatus.PENDING) restoreOrderStock(order);
+        ledger.markExpired(payment);
+        order.setStatus(OrderStatus.CANCELLED);
+        order.setPaymentStatus(PaymentStatus.EXPIRED);
+        order.markUpdated();
+        salesOrderRepository.saveAndFlush(order);
+    }
+
+    private void applyPaid(SalesOrder order, PaymentTransaction payment) {
+        order.setPaymentStatus(PaymentStatus.PAID);
+        order.setPaymentMethod(payment.getMethod());
+        order.setPaymentReference(payment.getPaymentNumber());
+        order.setPaidAt(payment.getPaidAt());
+        order.setPaymentReviewNote(null);
+        order.markUpdated();
+    }
+
     private String trimOptional(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -761,4 +1066,3 @@ public class SalesOrderService {
         return value.trim();
     }
 }
-

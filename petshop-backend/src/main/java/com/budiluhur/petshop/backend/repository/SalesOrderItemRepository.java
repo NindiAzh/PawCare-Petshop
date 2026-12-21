@@ -10,5 +10,6 @@ public interface SalesOrderItemRepository
         extends JpaRepository<SalesOrderItem, Long> {
 
     List<SalesOrderItem> findByOrder_IdOrderByIdAsc(
-            Long orderId);
+            Long orderId
+    );
 }

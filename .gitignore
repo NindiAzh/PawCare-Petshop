@@ -37,3 +37,35 @@ application-local.yaml
 *.pfx
 *.jks
 *.keystore
+
+# Hasil build Java dan Maven
+target/
+bin/
+*.class
+
+# Pengaturan lokal Eclipse
+.metadata/
+.settings/
+.project
+.classpath
+*.launch
+
+# File macOS
+.DS_Store
+._*
+
+# Environment dan konfigurasi lokal
+.env
+.env.*
+!.env.example
+!.env.sample
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# Log aplikasi
+logs/
+*.log
+
+# File hasil upload saat aplikasi berjalan
+uploads/
